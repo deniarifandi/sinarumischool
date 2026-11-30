@@ -25,7 +25,7 @@ class GradebookScoreModel extends Model
         ->select('
             gs.*,
             gb.term_id, gb.class_id, gb.subject_id,
-            t.name as term_name, t.start_date,
+            t.name as term_name, t.number as term_number, t.start_date,
             s.name as semester_name,
             ay.name as academic_year_name,
             sub.subject_name,

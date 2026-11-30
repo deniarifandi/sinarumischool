@@ -15,43 +15,105 @@
 
     .student-card {
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 15px;
-        padding: 15px 18px;
+        flex-direction: column;
+        gap: 14px;
+        padding: 18px;
+        height: 100%;
         border-radius: 14px;
-        background: rgba(255,255,255,0.035);
-        border: 1px solid rgba(255,255,255,0.08);
-        transition: all .2s ease;
+        background: linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.07),
+            rgba(255, 255, 255, 0.025)
+        );
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+        transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
     }
 
     .student-card:hover {
-        transform: translateY(-2px);
-        border-color: rgba(59,130,246,.5);
-        background: rgba(255,255,255,.06);
+        transform: translateY(-3px);
+        border-color: rgba(59, 130, 246, 0.65);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3),
+                    0 0 0 1px rgba(59, 130, 246, 0.2);
     }
 
     .student-number {
-        width: 38px;
-        height: 38px;
-        min-width: 38px;
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 10px;
-        background: rgba(59,130,246,.15);
-        color: #60a5fa;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        color: #fff;
         font-weight: 700;
+        font-size: 1rem;
+        box-shadow: 0 3px 10px rgba(37, 99, 235, 0.45);
     }
 
     .student-name {
         font-weight: 700;
-        color: #f1f5f9;
+        color: #fff;
+        font-size: 0.95rem;
+        line-height: 1.3;
     }
 
     .student-meta {
         font-size: .75rem;
-        color: rgba(255,255,255,.4);
+        color: rgba(255, 255, 255, 0.55);
+        margin-top: 2px;
+    }
+
+    .action-buttons {
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        padding-top: 14px;
+    }
+
+    .action-buttons .btn {
+        font-weight: 600;
+        flex: 1;
+    }
+
+    .btn-view-report {
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        border: none;
+        color: #fff;
+    }
+
+    .btn-view-report:hover {
+        background: linear-gradient(135deg, #60a5fa, #3b82f6);
+        color: #fff;
+    }
+
+    .btn-extracurricular {
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        border: none;
+        color: #fff;
+    }
+
+    .btn-extracurricular:hover {
+        background: linear-gradient(135deg, #4ade80, #22c55e);
+        color: #fff;
+    }
+
+    .btn-summary {
+        background: linear-gradient(135deg, #a855f7, #7c3aed);
+        border: none;
+        color: #fff;
+    }
+
+    .btn-summary:hover {
+        background: linear-gradient(135deg, #c084fc, #a855f7);
+        color: #fff;
+    }
+
+    .btn.disabled,
+    .btn-view-report.disabled,
+    .btn-extracurricular.disabled,
+    .btn-summary.disabled {
+        opacity: 0.45;
+        pointer-events: none;
     }
 
     .filter-card {
@@ -216,6 +278,7 @@
                         <option
                             value="<?= esc($term['id']) ?>"
                             data-ay="<?= esc($term['academic_year_id']) ?>"
+                            data-number="<?= esc($term['number'] ?? '') ?>"
                         >
                             <?= esc($term['semester_name'] ?? '') ?>
                             -
@@ -264,7 +327,7 @@
 
                     <div class="student-card">
 
-                        <div class="d-flex align-items-center gap-3">
+                        <div class="d-flex align-items-center gap-3 mb-1">
 
                             <div class="student-number">
                                 <?= $index + 1 ?>
@@ -286,14 +349,36 @@
                         </div>
 
 
-                        <a href="#"
-                           class="btn btn-sm btn-outline-primary rounded-pill view-report"
-                           data-student="<?= esc($student['id']) ?>" target="_blank">
+                        <div class="d-flex align-items-center gap-2 action-buttons">
 
-                            <i class="bi bi-eye me-1"></i>
-                            View
+                            <a href="#"
+                               class="btn btn-sm rounded-pill view-report btn-view-report"
+                               data-student="<?= esc($student['id']) ?>" target="_blank">
 
-                        </a>
+                                <i class="bi bi-eye me-1"></i>
+                                View
+
+                            </a>
+
+                            <a href="#"
+                               class="btn btn-sm rounded-pill extracurricular-report btn-extracurricular d-none"
+                               data-student="<?= esc($student['id']) ?>" target="_blank">
+
+                                <i class="bi bi-stars me-1"></i>
+                                Extracurricular
+
+                            </a>
+
+                            <a href="<?= esc(base_url('student/dashboard/' . (int) $student['id']), 'attr') ?>"
+                               class="btn btn-sm rounded-pill summary-report btn-summary d-none"
+                               target="_blank">
+
+                                <i class="bi bi-card-checklist me-1"></i>
+                                Summary
+
+                            </a>
+
+                        </div>
 
                     </div>
 
@@ -340,6 +425,9 @@ $(document).ready(function () {
 
     const baseReportUrl =
         "<?= base_url('report-card/student') ?>";
+
+    const baseExtracurricularUrl =
+        "<?= base_url('report-card/extracurricular') ?>";
 
 
     // ============================================================
@@ -388,6 +476,12 @@ $(document).ready(function () {
         const ay   = $('#academicYear').val();
         const term = $('#term').val();
 
+        const selectedTerm = $('#term option:selected');
+        const termNumber   = parseInt(selectedTerm.data('number'), 10);
+
+        // Extracurricular management is only available for Term 2 / Term 4.
+        const showExtracurricular = (termNumber === 2 || termNumber === 4);
+
         $('.view-report').each(function () {
 
             const studentId = $(this).data('student');
@@ -411,6 +505,44 @@ $(document).ready(function () {
                     .attr('href', '#')
                     .addClass('disabled');
 
+            }
+
+        });
+
+        $('.extracurricular-report').each(function () {
+
+            const studentId = $(this).data('student');
+
+            if (showExtracurricular && ay && term) {
+
+                const url =
+                    baseExtracurricularUrl +
+                    '/' + encodeURIComponent(studentId) +
+                    '?class_id=<?= esc($class['id']) ?>' +
+                    '&academic_year_id=' + encodeURIComponent(ay) +
+                    '&term_id=' + encodeURIComponent(term);
+
+                $(this)
+                    .attr('href', url)
+                    .removeClass('disabled d-none');
+
+            } else {
+
+                $(this)
+                    .attr('href', '#')
+                    .addClass('d-none');
+
+            }
+
+        });
+
+        // Summary button appears under the same condition as Extracurricular.
+        $('.summary-report').each(function () {
+
+            if (showExtracurricular && ay && term) {
+                $(this).removeClass('d-none');
+            } else {
+                $(this).addClass('d-none');
             }
 
         });

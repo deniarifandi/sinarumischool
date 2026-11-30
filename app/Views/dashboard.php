@@ -424,6 +424,12 @@ if (!function_exists('safe_url')) {
                             <span>Socio-Emotional Report</span>
                         </a>
 
+                        <a href="<?= base_url('extracurricular?division=' . $d['id']) ?>"
+                           class="nav-item-btn">
+                            <i class="bi bi-stars"></i>
+                            <span>Extracurricular</span>
+                        </a>
+
                     </div>
 
                 </div>

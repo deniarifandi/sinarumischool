@@ -66,8 +66,9 @@ public function dashboard($studentId)
 
         if (!isset($byTerm[$row['term_id']])) {
             $byTerm[$row['term_id']] = [
-                'term_name'          => $row['term_name'],
-                'semester_name'      => $row['semester_name'],
+                            'term_name'          => $row['term_name'],
+                            'term_number'        => $row['term_number'] ?? null,
+                            'semester_name'      => $row['semester_name'],
                 'academic_year_name' => $row['academic_year_name'],
                 'class_name'         => $row['class_name'],
                 'subjects'           => []
@@ -152,9 +153,20 @@ public function dashboard($studentId)
         }
     }
 
-    $byTermReversed = array_reverse($byTerm, true); 
+    $noteModel = new \App\Models\StudentTermNoteModel();
+        $notes = [];
+        foreach ($noteModel->where('student_id', $studentId)->findAll() as $note) {
+            $notes[$note['term_id']] = $note['note'];
+        }
 
-    return view('student/report/dashboard', [
+        // Attach each term's note to its block in the grade history.
+        foreach ($byTerm as $termId => $term) {
+            $byTerm[$termId]['teacher_note'] = $notes[$termId] ?? '';
+        }
+
+        $byTermReversed = array_reverse($byTerm, true); 
+
+        return view('student/report/dashboard', [
         'student'            => $student,
         'byTerm'             => $byTermReversed, 
         'chartLabels'        => $chartLabels,    
@@ -167,6 +179,36 @@ public function dashboard($studentId)
         'availableSubjects'  => $availableSubjects,
         'selectedSubjectId'  => $selectedSubjectId,
     ]);
+}
+
+    public function saveTermNote($studentId)
+{
+    $termId = $this->request->getPost('term_id');
+    $note   = trim((string) $this->request->getPost('note'));
+
+    if (!$termId) {
+        throw new \CodeIgniter\Exceptions\PageNotFoundException('term_id wajib diisi.');
+    }
+
+    $noteModel = new \App\Models\StudentTermNoteModel();
+
+    $existing = $noteModel
+        ->where('student_id', $studentId)
+        ->where('term_id', $termId)
+        ->first();
+
+    if ($existing) {
+        $noteModel->update($existing['id'], ['note' => $note]);
+    } else {
+        $noteModel->insert([
+            'student_id' => $studentId,
+            'term_id'    => $termId,
+            'note'       => $note,
+        ]);
+    }
+
+    session()->setFlashdata('success', 'Teacher\'s note berhasil disimpan.');
+    return redirect()->to(base_url('student/dashboard/' . (int) $studentId));
 }
 
     public function dashboardOLD($studentId)

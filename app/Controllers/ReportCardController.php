@@ -12,6 +12,8 @@ use App\Models\StudentModel;
 use App\Models\GradebookModel;
 use App\Models\GradebookScoreModel;
 use App\Models\GradebookObjectiveScoreModel;
+use App\Models\ExtracurricularModel;
+use App\Models\ExtracurricularGradeModel;
 
 class ReportCardController extends BaseController
 {
@@ -218,6 +220,25 @@ class ReportCardController extends BaseController
         throw new \CodeIgniter\Exceptions\PageNotFoundException(
             'Academic year tidak ditemukan.'
         );
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | 6b. Even-term (genap) reports use a different format
+    |--------------------------------------------------------------------------
+    |
+    | For Term 2 / Term 4 the report is an "Academic Progress" layout that
+    | merges CT + project scores from BOTH term 1 (ganjil) and term 2 (genap)
+    | of the same semester, then grades A/B/C/D and shows the class
+    | distribution per subject.
+    |
+    */
+
+    $termNumber = (int) ($term['number'] ?? 0);
+
+    if ($termNumber === 2 || $termNumber === 4) {
+        return $this->evenTermReport($student, $class, $term);
     }
 
 
@@ -491,4 +512,457 @@ class ReportCardController extends BaseController
 
     ]);
 }
+
+    /**
+     * Manage extracurricular grades for one student in a term.
+     *
+     * Unlike the printable report card (student()), this page is an editable
+     * management screen. It is only meaningful for the second term of a
+     * semester (Term 2 / Term 4) — the View button that reaches it is hidden
+     * for other terms.
+     */
+    public function extracurricular($studentId)
+    {
+        $classId        = $this->request->getGet('class_id');
+        $termId         = $this->request->getGet('term_id');
+
+        if (!$studentId || !$classId || !$termId) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException(
+                'Student, class_id dan term_id wajib diisi.'
+            );
+        }
+
+        $student = $this->studentModel
+            ->where('id', $studentId)
+            ->where('deleted_at', null)
+            ->first();
+
+        if (!$student) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Student tidak ditemukan.');
+        }
+
+        $class = $this->classModel
+            ->select('classes.*, grades.grade_name, grades.division_id')
+            ->join('grades', 'grades.id = classes.grade')
+            ->where('classes.id', $classId)
+            ->first();
+
+        if (!$class) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Class tidak ditemukan.');
+        }
+
+        if ((int) $student['class_id'] !== (int) $classId) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException(
+                'Student tidak berada di class ini.'
+            );
+        }
+
+        $term = $this->termModel->find($termId);
+
+        if (!$term) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Term tidak ditemukan.');
+        }
+
+        $semester = $this->semesterModel->find($term['semester_id']);
+
+        if (!$semester) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Semester tidak ditemukan.');
+        }
+
+        $actualAcademicYearId = $semester['academic_year_id'];
+
+        $academicYear = $this->academicYearModel->find($actualAcademicYearId);
+
+        if (!$academicYear) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Academic year tidak ditemukan.');
+        }
+
+        $records = [];
+
+        // Extracurriculars available for the student's class division.
+        $extracurriculars = (new ExtracurricularModel())
+            ->where('division_id', $class['division_id'])
+            ->where('is_active', 1)
+            ->orderBy('name', 'ASC')
+            ->findAll();
+
+        // This student's existing grades for this term, keyed by extracurricular_id.
+        $gradeMap = [];
+        $existing = (new ExtracurricularGradeModel())
+            ->where('student_id', $studentId)
+            ->where('term_id', $termId)
+            ->findAll();
+
+        foreach ($existing as $row) {
+            $gradeMap[$row['extracurricular_id']] = $row['grade'];
+        }
+
+        return view('report_card/extracurricular', [
+            'student'           => $student,
+            'class'             => $class,
+            'academicYear'      => $academicYear,
+            'semester'          => $semester,
+            'term'              => $term,
+            'extracurriculars'  => $extracurriculars,
+            'gradeMap'          => $gradeMap,
+            'records'           => $records,
+        ]);
+    }
+
+    /**
+     * Save extracurricular grades for one student in a term.
+     */
+    public function saveExtracurricular($studentId)
+    {
+        $classId = $this->request->getPost('class_id');
+        $termId  = $this->request->getPost('term_id');
+
+        if (!$studentId || !$classId || !$termId) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException(
+                'Student, class_id dan term_id wajib diisi.'
+            );
+        }
+
+        $student = $this->studentModel
+            ->where('id', $studentId)
+            ->where('deleted_at', null)
+            ->first();
+
+        if (!$student) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Student tidak ditemukan.');
+        }
+
+        $class = $this->classModel
+            ->select('classes.*, grades.grade_name, grades.division_id')
+            ->join('grades', 'grades.id = classes.grade')
+            ->where('classes.id', $classId)
+            ->first();
+
+        if (!$class) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Class tidak ditemukan.');
+        }
+
+        if ((int) $student['class_id'] !== (int) $classId) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException(
+                'Student tidak berada di class ini.'
+            );
+        }
+
+        $extracurriculars = (new ExtracurricularModel())
+            ->where('division_id', $class['division_id'])
+            ->where('is_active', 1)
+            ->findAll();
+
+        $gradeModel = new ExtracurricularGradeModel();
+
+        foreach ($extracurriculars as $ex) {
+            $gradeInput = $this->request->getPost('grade_' . $ex['id']);
+            $grade      = trim((string) $gradeInput);
+            $grade      = ($grade === '' ? null : $grade);
+
+            $row = $gradeModel
+                ->where('extracurricular_id', $ex['id'])
+                ->where('student_id', $studentId)
+                ->where('term_id', $termId)
+                ->first();
+
+            if ($row) {
+                $gradeModel->update($row['id'], ['grade' => $grade]);
+            } elseif ($grade !== null) {
+                $gradeModel->insert([
+                    'extracurricular_id' => $ex['id'],
+                    'student_id'         => $studentId,
+                    'term_id'            => $termId,
+                    'grade'              => $grade,
+                ]);
+            }
+        }
+
+        session()->setFlashdata('success', 'Extracurricular grades saved.');
+        return redirect()->to(base_url('report-card/extracurricular/' . (int) $studentId)
+            . '?class_id=' . (int) $classId
+            . '&academic_year_id=' . (int) $this->request->getPost('academic_year_id')
+            . '&term_id=' . (int) $termId);
+    }
+
+
+    /**
+     * Even-term (Term 2 / Term 4) report.
+     *
+     * Layout is "A. ACADEMIC PROGRESS": one row per subject with the student's
+     * final score, letter grade, and the class distribution of A/B/C/D.
+     *
+     * Scoring merges BOTH terms of the semester (the odd pairing term and the
+     * current even term):
+     *   - CT : every ct1/ct2 cell across both terms, where remedial is capped
+     *          at 75 (KKM); effective = max(ct, min(ct_remedial,75)).
+     *   - Individual project : average across both terms.
+     *   - Group project     : average across both terms.
+     *   - Final score = average of the available component averages.
+     *   - Grade   : A (91-100), B (83-90), C (75-82), D (<=74).
+     */
+    private function evenTermReport(array $student, array $class, array $term)
+    {
+        // ---- semester + academic year for the header ----
+        $semester = $this->semesterModel->find($term['semester_id']);
+        $academicYear = $semester ? $this->academicYearModel->find($semester['academic_year_id']) : null;
+
+        // ---- pairing (odd) term in the same semester ----
+        $oddTerm = $this->termModel
+            ->where('semester_id', $term['semester_id'])
+            ->where('number', (int) $term['number'] - 1)
+            ->first();
+
+        $termIds = [(int) $term['id']];
+        if ($oddTerm) {
+            $termIds[] = (int) $oddTerm['id'];
+        }
+
+        // ---- subjects for the class division (same order as odd-term report) ----
+        $subjects = $this->subjectModel
+            ->where('division_id', $class['division_id'])
+            ->where('deleted_at', null)
+            ->orderBy('subject_name', 'ASC')
+            ->findAll();
+
+        $subjects = array_values(array_map(
+            static fn (array $subject, int $index): array => $subject + ['_report_card_index' => $index],
+            $subjects,
+            array_keys($subjects)
+        ));
+
+        $reportCardSubjectOrder = [
+            'esl' => 1, 'english as second language' => 1,
+            'science' => 2, 'socioscience' => 2,
+            'math' => 3, 'mathematics' => 3,
+            'religion' => 4, 'religious' => 4,
+            'pancasila' => 5, 'pendidikan pancasila' => 5,
+            'bahasa indonesia' => 6, 'bahasa indo' => 6,
+            'ict' => 7, 'information and communication technology' => 7,
+            'chinese' => 8, 'chinese language & culture' => 8,
+            'pe' => 9, 'physical education' => 9,
+            'art' => 10, 'visual art' => 10,
+        ];
+
+        usort($subjects, static function (array $left, array $right) use ($reportCardSubjectOrder): int {
+            $leftName  = strtolower(trim($left['subject_name'] ?? ''));
+            $rightName = strtolower(trim($right['subject_name'] ?? ''));
+            $leftKey   = preg_match('/^religion\\b/i', $leftName) ? 'religion' : $leftName;
+            $rightKey  = preg_match('/^religion\\b/i', $rightName) ? 'religion' : $rightName;
+            $leftOrder  = $reportCardSubjectOrder[$leftKey] ?? 999;
+            $rightOrder = $reportCardSubjectOrder[$rightKey] ?? 999;
+            return ($leftOrder <=> $rightOrder)
+                ?: (($left['_report_card_index'] ?? 0) <=> ($right['_report_card_index'] ?? 0));
+        });
+
+        foreach ($subjects as &$subject) {
+            unset($subject['_report_card_index']);
+        }
+        unset($subject);
+
+        // ---- gradebooks for this class across the two terms ----
+        $gradebooks = $this->gradebookModel
+            ->where('class_id', $class['id'])
+            ->whereIn('term_id', $termIds)
+            ->findAll();
+
+        // ---- subject religion filter ----
+        $studentReligion = strtolower(trim($student['murid_agama'] ?? ''));
+        $religionMap = [
+            'islam' => 'islam', 'christian' => 'christian', 'kristen' => 'christian',
+            'catholic' => 'catholic', 'katolik' => 'catholic',
+            'buddhist' => 'buddhist', 'buddha' => 'buddhist', 'budha' => 'buddhist',
+            'hindu' => 'hindu', 'konghucu' => 'konghucu',
+        ];
+        $studentReligion = $religionMap[$studentReligion] ?? null;
+
+        $rows = [];
+
+        foreach ($subjects as $subject) {
+            $subjectName = trim($subject['subject_name'] ?? '');
+
+            // religion filter
+            if (preg_match('/^Religion\s*:\s*(.+)$/i', $subjectName, $matches)) {
+                $subjectReligion = $religionMap[strtolower(trim($matches[1]))] ?? null;
+                if (!$studentReligion || $subjectReligion !== $studentReligion) {
+                    continue;
+                }
+            }
+
+            // gradebooks for THIS subject across both terms
+            $subjectGradebooks = array_filter(
+                $gradebooks,
+                static fn (array $gb): bool => (int) $gb['subject_id'] === (int) $subject['id']
+            );
+
+            $gbIds = array_map(static fn (array $gb): int => (int) $gb['id'], $subjectGradebooks);
+
+            if (!$gbIds) {
+                $rows[] = [
+                    'subject'      => $subjectName,
+                    'score'        => null,
+                    'grade'        => null,
+                    'distribution' => ['A' => 0, 'B' => 0, 'C' => 0, 'D' => 0],
+                ];
+                continue;
+            }
+
+            // all students' scores for these gradebooks (for distribution)
+            $allScores = (new GradebookScoreModel())
+                ->whereIn('gradebook_id', $gbIds)
+                ->findAll();
+
+            // group rows by student (across both terms)
+            $rowsByStudent = [];
+            foreach ($allScores as $scoreRow) {
+                $rowsByStudent[$scoreRow['student_id']][] = $scoreRow;
+            }
+
+            $perStudentFinal = [];
+
+            foreach ($rowsByStudent as $sid => $studentRows) {
+                $final = $this->computeFinalScore($studentRows);
+                if ($final === null) {
+                    continue;
+                }
+                // Round to whole number before grading (avoids gaps like 90.5).
+                $perStudentFinal[$sid] = round($final);
+            }
+
+            // class distribution
+            $distribution = ['A' => 0, 'B' => 0, 'C' => 0, 'D' => 0];
+            foreach ($perStudentFinal as $final) {
+                $g = $this->letterGrade($final);
+                if ($g && isset($distribution[$g])) {
+                    $distribution[$g]++;
+                }
+            }
+
+            // this student
+            $thisStudentFinal = $perStudentFinal[$student['id']] ?? null;
+
+            $rows[] = [
+                'subject'      => $subjectName,
+                'score'        => $thisStudentFinal,
+                'grade'        => $thisStudentFinal !== null ? $this->letterGrade($thisStudentFinal) : null,
+                'distribution' => $distribution,
+            ];
+        }
+
+        // ---- attendance across the whole semester ----
+        $semesterTerms = $this->termModel
+            ->select('MIN(start_date) AS semester_start, MAX(end_date) AS semester_end')
+            ->where('semester_id', $term['semester_id'])
+            ->first();
+
+        $attendance = $this->studentModel->getAttendanceSummary(
+            (int) $student['id'],
+            (int) $class['id'],
+            $semesterTerms['semester_start'] ?? $term['start_date'],
+            $semesterTerms['semester_end'] ?? $term['end_date']
+        );
+
+        // ---- extracurriculars the student joined this term, with grades ----
+        $extracurricularRows = (new ExtracurricularModel())
+            ->join('extracurricular_grades', 'extracurricular_grades.extracurricular_id = extracurriculars.id')
+            ->where('extracurriculars.division_id', $class['division_id'])
+            ->where('extracurricular_grades.student_id', $student['id'])
+            ->where('extracurricular_grades.term_id', $term['id'])
+            ->where('extracurriculars.is_active', 1)
+            ->orderBy('extracurriculars.name', 'ASC')
+            ->select('extracurriculars.name, extracurricular_grades.grade')
+            ->findAll();
+
+        return view('report_card/even_term', [
+            'student'      => $student,
+            'class'        => $class,
+            'term'         => $term,
+            'semester'     => $semester,
+            'academicYear' => $academicYear,
+            'rows'         => $rows,
+            'extracurricularRows' => $extracurricularRows,
+            'attendance'   => $attendance,
+        ]);
+    }
+
+    /**
+     * Final score for a student from their score rows across both terms.
+     *
+     * - CT: per cell effective = max(ct, min(ct_remedial, 75)); average all
+     *   CT cells across both terms.
+     * - Individual project: average across both terms.
+     * - Group project: average across both terms.
+     * - Final = average of the available component averages.
+     * Returns null when no usable score exists.
+     */
+    private function computeFinalScore(array $rows): ?float
+    {
+        $ctCells    = [];
+        $indValues  = [];
+        $grpValues  = [];
+
+        foreach ($rows as $row) {
+            foreach (['ct1', 'ct2'] as $cell) {
+                $ct = $row[$cell] ?? null;
+                $remedial = $row[$cell . '_remedial'] ?? null;
+
+                $effective = null;
+
+                if ($ct !== null && $ct !== '') {
+                    $effective = (float) $ct;
+                }
+
+                if ($remedial !== null && $remedial !== '') {
+                    $remedialCapped = min((float) $remedial, 75.0);
+                    $effective = ($effective === null)
+                        ? $remedialCapped
+                        : max($effective, $remedialCapped);
+                }
+
+                if ($effective !== null) {
+                    $ctCells[] = $effective;
+                }
+            }
+
+            if (!empty($row['individual_project'])) {
+                $indValues[] = (float) $row['individual_project'];
+            }
+            if (!empty($row['group_project'])) {
+                $grpValues[] = (float) $row['group_project'];
+            }
+        }
+
+        $ctAvg  = $ctCells   ? array_sum($ctCells) / count($ctCells)   : null;
+        $indAvg = $indValues ? array_sum($indValues) / count($indValues) : null;
+        $grpAvg = $grpValues ? array_sum($grpValues) / count($grpValues) : null;
+
+        $components = array_filter([$ctAvg, $indAvg, $grpAvg], static fn ($v) => $v !== null);
+
+        if (!$components) {
+            return null;
+        }
+
+        return array_sum($components) / count($components);
+    }
+
+    /**
+     * Letter grade from a numeric score.
+     * A (91-100), B (83-90), C (75-82), D (<=74).
+     */
+    private function letterGrade(float $score): ?string
+    {
+        if ($score >= 91 && $score <= 100) {
+            return 'A';
+        }
+        if ($score >= 83 && $score <= 90) {
+            return 'B';
+        }
+        if ($score >= 75 && $score <= 82) {
+            return 'C';
+        }
+        if ($score <= 74) {
+            return 'D';
+        }
+        return null;
+    }
 }

@@ -171,8 +171,8 @@
                 <div class="text-muted mt-1">This student has no recorded gradebook entries yet.</div>
             </div>
         <?php else: ?>
-            <?php foreach ($byTerm as $term): ?>
-                <div class="mb-5">
+            <?php foreach ($byTerm as $termId => $term): ?>
+                            <div class="mb-5">
                     <!-- Term Header -->
                     <div class="d-flex align-items-center mb-3">
                         <h6 class="text-dark fw-bold mb-0 me-3">
@@ -233,6 +233,28 @@
                             </tbody>
                         </table>
                     </div>
+
+                    <?php if (in_array((int) ($term['term_number'] ?? 0), [2, 4], true)): ?>
+                                        <!-- TEACHER'S NOTE / STUDENT'S SUMMARY -->
+                                        <div class="border rounded p-3 bg-light mt-3">
+                                            <label class="form-label fw-bold text-dark mb-1" style="font-size: 0.9rem;">
+                                                <i class="bi bi-pencil-square text-primary me-1"></i>
+                                                Teacher's Note &mdash; Student's Summary
+                                            </label>
+                                            <form method="post" action="<?= esc(base_url('student/dashboard/' . (int) $student['id'] . '/note'), 'attr') ?>">
+                                                <?= csrf_field() ?>
+                                                <input type="hidden" name="term_id" value="<?= esc($termId) ?>">
+                                                <textarea name="note" class="form-control form-control-sm" rows="3"
+                                                          placeholder="Write a summary for this term..."><?= esc($term['teacher_note'] ?? '') ?></textarea>
+                                                <div class="d-flex justify-content-end mt-2">
+                                                    <button type="submit" class="btn btn-sm btn-primary">
+                                                        <i class="bi bi-check-lg me-1"></i>Save Note
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                        <?php endif; ?>
+
                 </div>
             <?php endforeach; ?>
         <?php endif; ?>

@@ -185,7 +185,48 @@ if ($totalMeetings > 0) {
 <!-- HEADER -->
 <!-- ========================================================= -->
 
-<div style="margin-top:0px;">
+<?php
+// Even-term (genap) reports use a text-based school header with logo mli.png;
+// odd terms keep the existing header_mli_report.png banner.
+$isEvenTerm = in_array((int) ($term['number'] ?? 0), [2, 4], true);
+?>
+
+<?php if ($isEvenTerm): ?>
+
+<table class="borderless" style="width:100%;">
+    <tr>
+        <td style="width:18%; vertical-align:middle; text-align:left; border:0;">
+            <img
+                src="<?= base_url('logo mli.png') ?>"
+                style="max-width:110px;"
+                alt="Logo"
+            >
+        </td>
+        <td style="vertical-align:middle; text-align:left; border:0;">
+                    <div style="font-size:20px; font-weight:bold; letter-spacing:1px;">
+                        MY LITTLE ISLAND PRIMARY SCHOOL
+                    </div>
+                    <div style="font-size:12px;">
+                        NSS &nbsp;:&nbsp; 102056105098 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; NPSN &nbsp;:&nbsp; 20540190
+                    </div>
+                    <div style="font-size:12px;">
+                        Jl. Raya Lembah Dieng No. 7 &nbsp;&nbsp;&nbsp; Telp. (0341) 571886
+                    </div>
+                    <div style="font-size:12px;">
+                        Email : mli_plus@yahoo.com
+                    </div>
+                    <div style="font-size:12px;">
+                        KECAMATAN SUKUN - MALANG
+                    </div>
+                </td>
+            </tr>
+        </table>
+
+        <div style="border-bottom:3px solid #000; margin:8px 0 18px 0;"></div>
+
+        <?php else: ?>
+
+        <div style="margin-top:0px;">
     <img
         src="<?= base_url('header_mli_report.png') ?>"
         style="max-width:100%;"
@@ -194,6 +235,8 @@ if ($totalMeetings > 0) {
 </div>
 
 <br>
+
+<?php endif; ?>
 
 <table class="borderless" style="width:100%;">
     <tr>
@@ -578,12 +621,51 @@ foreach ($subjects as $subject):
 
 <div style="page-break-before: always;">
     <br><br><br>
-    <img
-        src="<?= base_url('header_mli_report.png') ?>"
+
+    <?php if ($isEvenTerm): ?>
+
+    <table class="borderless" style="width:100%;">
+        <tr>
+            <td style="width:18%; vertical-align:middle; text-align:left; border:0;">
+                <img
+                    src="<?= base_url('logo mli.png') ?>"
+                    style="max-width:110px;"
+                    alt="Logo"
+                >
+            </td>
+            <td style="vertical-align:middle; text-align:left; border:0;">
+                            <div style="font-size:20px; font-weight:bold; letter-spacing:1px;">
+                                MY LITTLE ISLAND PRIMARY SCHOOL
+                            </div>
+                            <div style="font-size:12px;">
+                                NSS &nbsp;:&nbsp; 102056105098 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; NPSN &nbsp;:&nbsp; 20540190
+                            </div>
+                            <div style="font-size:12px;">
+                                Jl. Raya Lembah Dieng No. 7 &nbsp;&nbsp;&nbsp; Telp. (0341) 571886
+                            </div>
+                            <div style="font-size:12px;">
+                                Email : mli_plus@yahoo.com
+                            </div>
+                            <div style="font-size:12px;">
+                                KECAMATAN SUKUN - MALANG
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+
+                <div style="border-bottom:3px solid #000; margin:8px 0 18px 0;"></div>
+
+                <?php else: ?>
+
+                <img
+                    src="<?= base_url('header_mli_report.png') ?>"
         style="max-width:100%;"
         alt="School Logo"
     >
     <br>
+
+    <?php endif; ?>
+
     <h2 class="center">Holistic Progress Report</h2>
 
     <table class="borderless holistic-student-info" style="width:100%; margin-top:18px; margin-bottom:20px;">

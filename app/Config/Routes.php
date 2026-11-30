@@ -342,6 +342,7 @@ $routes->post('gradebook/objective-delete/(:num)', 'GradebookController::deleteO
 $routes->get('gradebook/curriculum', 'GradebookController::curriculum', ['filter' => 'auth']);
 $routes->get('gradebook/directory', 'StudentDashboardController::directory', ['filter' => 'auth']);
 $routes->get('student/dashboard/(:num)', 'StudentDashboardController::dashboard/$1', ['filter' => 'auth']);
+$routes->post('student/dashboard/(:num)/note', 'StudentDashboardController::saveTermNote/$1', ['filter' => ['auth', 'csrf']]);
 
 $routes->group('lock', ['filter' => 'curriculum'], function ($routes) {
     $routes->get('terms', 'TermLockController::index');
@@ -354,6 +355,13 @@ $routes->group('lock', ['filter' => 'curriculum'], function ($routes) {
 
 $routes->get('report-card/class/(:num)', 'ReportCardController::class/$1');
 $routes->get('report-card/student/(:num)', 'ReportCardController::student/$1');
+$routes->get('report-card/extracurricular/(:num)', 'ReportCardController::extracurricular/$1');
+$routes->post('report-card/extracurricular/(:num)/save', 'ReportCardController::saveExtracurricular/$1', ['filter' => ['auth', 'csrf']]);
+
+$routes->get('extracurricular', 'ExtracurricularController::index', ['filter' => 'auth']);
+$routes->post('extracurricular/create', 'ExtracurricularController::create', ['filter' => ['auth', 'csrf']]);
+$routes->post('extracurricular/(:num)/update', 'ExtracurricularController::update/$1', ['filter' => ['auth', 'csrf']]);
+$routes->post('extracurricular/(:num)/delete', 'ExtracurricularController::delete/$1', ['filter' => ['auth', 'csrf']]);
 
 
 
