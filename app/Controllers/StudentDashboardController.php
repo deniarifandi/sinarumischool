@@ -118,12 +118,13 @@ public function dashboard($studentId)
                 : null;
         }
 
-        // Hitung rata-rata per term
+        // Hitung rata-rata per term.
+        // Keep the term block visible even when no scores are entered yet
+        // (values null) so the subject list, Extracurricular button, and
+        // Teacher's Note form remain accessible for filling.
         if (!empty($termScores)) {
             $chartLabels[]   = $term['term_name'] . ' (' . $term['academic_year_name'] . ')';
             $chartAverages[] = round(array_sum($termScores) / count($termScores), 1);
-        } else {
-            unset($byTerm[$termId]); 
         }
     }
 

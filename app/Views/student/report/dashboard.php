@@ -49,10 +49,12 @@
                 <h4 class="text-dark fw-bold mb-1"><?= esc($student['name']) ?></h4>
                 <div class="text-muted small d-flex align-items-center gap-2">
                     <span class="badge bg-light text-dark border border-secondary-subtle px-2 py-1">
-                        <?= esc($student['class_name'] ?? 'No current class') ?>
-                    </span>
-                    <span>&bull;</span>
-                    <span>Student ID: <strong class="text-dark"><?= esc($student['id']) ?></strong></span>
+                                            <?= esc($student['class_name'] ?? 'No current class') ?>
+                                        </span>
+                                        <span>&bull;</span>
+                                        <span>Religion: <strong class="text-dark"><?= !empty($student['murid_agama']) ? esc(ucwords(strtolower($student['murid_agama']))) : '-' ?></strong></span>
+                                        <span>&bull;</span>
+                                        <span>Student ID: <strong class="text-dark"><?= esc($student['id']) ?></strong></span>
                 </div>
             </div>
         </div>

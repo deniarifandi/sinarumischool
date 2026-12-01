@@ -371,8 +371,8 @@ if (!function_exists('safe_url')) {
                             <?php $printClassId = $reportCardClassesByDivision[$d['id']] ?? null; ?>
                             <?php if ($printClassId): ?>
                             <a href="<?= base_url('report-card/class/' . (int) $printClassId) ?>" class="nav-item-btn">
-                                <i class="bi bi-printer"></i>
-                                <span>Print Report Card</span>
+                                <i class="bi bi-card-checklist"></i>
+                                <span>Report Card</span>
                             </a>
                             <?php else: ?>
                             <div class="nav-item-btn text-muted">
