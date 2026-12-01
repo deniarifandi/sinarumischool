@@ -174,8 +174,8 @@
             <?php foreach ($byTerm as $termId => $term): ?>
                             <div class="mb-5">
                     <!-- Term Header -->
-                    <div class="d-flex align-items-center mb-3">
-                        <h6 class="text-dark fw-bold mb-0 me-3">
+                    <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+                        <h6 class="text-dark fw-bold mb-0 me-auto">
                             <i class="bi bi-bookmark-star text-warning me-2"></i>
                             <?= esc($term['term_name']) ?> &mdash; <?= esc($term['semester_name']) ?>
                             <span class="text-muted fw-normal">(<?= esc($term['academic_year_name']) ?>)</span>
@@ -183,6 +183,24 @@
                         <span class="badge bg-light text-dark border border-secondary-subtle px-3 py-2 rounded-pill">
                             <?= esc($term['class_name']) ?>
                         </span>
+
+                        <!-- Print / Manage Buttons -->
+                        <div class="d-flex align-items-center gap-2">
+                            <a href="<?= esc(base_url('report-card/student/' . (int) $student['id'] . '?class_id=' . (int) ($student['class_id'] ?? 0) . '&term_id=' . (int) $termId), 'attr') ?>"
+                               class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" target="_blank">
+                                <i class="bi bi-printer me-1"></i> View
+                            </a>
+
+                            <?php if (in_array((int) ($term['term_number'] ?? 0), [2, 4], true)): ?>
+                                                        <button type="button"
+                                                                class="btn btn-sm btn-success rounded-pill px-3 shadow-sm btn-extra-modal"
+                                                                data-term="<?= esc($termId) ?>"
+                                                                data-label="<?= esc($term['term_name'] . ' - ' . $term['semester_name'], 'attr') ?>"
+                                                                data-bs-toggle="modal" data-bs-target="#extracurricularModal">
+                                                            <i class="bi bi-stars me-1"></i> Extracurricular
+                                                        </button>
+                                                        <?php endif; ?>
+                        </div>
                     </div>
 
                     <!-- Enhanced Table -->
@@ -235,7 +253,49 @@
                     </div>
 
                     <?php if (in_array((int) ($term['term_number'] ?? 0), [2, 4], true)): ?>
-                                        <!-- TEACHER'S NOTE / STUDENT'S SUMMARY -->
+
+                    <!-- EXTRACURRICULAR SUMMARY (compact) -->
+                    <?php
+                    $termExtraGrades = $extracurricularGrades[$termId] ?? [];
+                    $extraNames = [];
+                    foreach ($extracurriculars as $ex) {
+                        $g = $termExtraGrades[$ex['id']] ?? '';
+                        if ($g !== '' && $g !== null) {
+                                                    $extraNames[] = ['name' => $ex['name'], 'grade' => $g];
+                                                }
+                    }
+                    ?>
+                    <div class="mt-3">
+                                            <div class="small text-dark fw-bold mb-2">
+                                                <i class="bi bi-stars text-success me-2"></i>Extracurricular
+                                            </div>
+                                            <?php if (!empty($extraNames)): ?>
+                                                <div class="table-responsive table-custom-rounded shadow-sm">
+                                                    <table class="table table-hover align-middle mb-0 bg-white">
+                                                        <thead class="table-light text-muted text-uppercase" style="font-size: 0.8rem;">
+                                                            <tr>
+                                                                <th class="py-2 px-3 fw-semibold border-bottom-0">Activity</th>
+                                                                <th class="py-2 text-center fw-semibold border-bottom-0" style="width:80px;">Grade</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <?php foreach ($extraNames as $ex): ?>
+                                                            <tr>
+                                                                <td class="px-3 fw-medium text-dark"><?= esc($ex['name']) ?></td>
+                                                                <td class="text-center">
+                                                                    <span class="fw-bold text-dark"><?= esc($ex['grade']) ?></span>
+                                                                </td>
+                                                            </tr>
+                                                            <?php endforeach; ?>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            <?php else: ?>
+                                                <div class="small text-muted">No activities joined</div>
+                                            <?php endif; ?>
+                                        </div>
+
+                    <!-- TEACHER'S NOTE / STUDENT'S SUMMARY -->
                                         <div class="border rounded p-3 bg-light mt-3">
                                             <label class="form-label fw-bold text-dark mb-1" style="font-size: 0.9rem;">
                                                 <i class="bi bi-pencil-square text-primary me-1"></i>
@@ -327,4 +387,83 @@ new Chart(ctx, {
 </script>
 <?php endif; ?>
 
-<?= $this->endSection() ?>      
+<!-- EXTRACURRICULAR MODAL -->
+<div class="modal fade" id="extracurricularModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <form method="post" action="<?= esc(base_url('report-card/extracurricular/' . (int) $student['id'] . '/save'), 'attr') ?>" class="modal-content">
+      <?= csrf_field() ?>
+      <input type="hidden" name="class_id" value="<?= esc($student['class_id'] ?? 0) ?>">
+      <input type="hidden" name="academic_year_id" value="0">
+      <input type="hidden" name="term_id" id="extraTermId" value="">
+
+      <div class="modal-header">
+        <h6 class="modal-title">
+          <i class="bi bi-stars text-success me-1"></i>
+          Extracurricular Grades
+          <span id="extraTermLabel" class="text-muted fw-normal ms-2"></span>
+        </h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered mb-0">
+            <thead class="table-light">
+              <tr>
+                <th style="width:50%;">Extracurricular</th>
+                <th>Grade</th>
+              </tr>
+            </thead>
+            <tbody id="extraRowsBody">
+              <?php if (!empty($extracurriculars)): ?>
+                <?php foreach ($extracurriculars as $ex): ?>
+                <tr>
+                  <td><?= esc($ex['name']) ?></td>
+                  <td>
+                    <select class="form-select form-select-sm extra-grade" name="grade_<?= (int) $ex['id'] ?>" data-extra="<?= (int) $ex['id'] ?>">
+                      <option value="">Not joined</option>
+                      <option value="A">A</option>
+                      <option value="B">B</option>
+                      <option value="C">C</option>
+                      <option value="D">D</option>
+                    </select>
+                  </td>
+                </tr>
+                <?php endforeach; ?>
+              <?php else: ?>
+                <tr><td colspan="2" class="text-muted">No extracurriculars configured.</td></tr>
+              <?php endif; ?>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-success px-4">
+          <i class="bi bi-check-lg me-1"></i>Save Grades
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// Grade values per term from the server: [term_id][extracurricular_id] => grade
+const extraGrades = <?= json_encode($extracurricularGrades ?? []) ?>;
+
+document.querySelectorAll('.btn-extra-modal').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    const termId = this.dataset.term;
+    document.getElementById('extraTermId').value = termId;
+    document.getElementById('extraTermLabel').textContent = this.dataset.label || '';
+
+    const values = extraGrades[termId] || {};
+    document.querySelectorAll('.extra-grade').forEach(function (sel) {
+      sel.value = values[sel.dataset.extra] || '';
+    });
+  });
+});
+</script>
+
+<?= $this->endSection() ?>

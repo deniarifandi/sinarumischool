@@ -75,27 +75,9 @@
         flex: 1;
     }
 
-    .btn-view-report {
-        background: linear-gradient(135deg, #3b82f6, #2563eb);
-        border: none;
-        color: #fff;
-    }
 
-    .btn-view-report:hover {
-        background: linear-gradient(135deg, #60a5fa, #3b82f6);
-        color: #fff;
-    }
 
-    .btn-extracurricular {
-        background: linear-gradient(135deg, #22c55e, #16a34a);
-        border: none;
-        color: #fff;
-    }
 
-    .btn-extracurricular:hover {
-        background: linear-gradient(135deg, #4ade80, #22c55e);
-        color: #fff;
-    }
 
     .btn-summary {
         background: linear-gradient(135deg, #a855f7, #7c3aed);
@@ -108,10 +90,7 @@
         color: #fff;
     }
 
-    .btn.disabled,
-    .btn-view-report.disabled,
-    .btn-extracurricular.disabled,
-    .btn-summary.disabled {
+    .btn.disabled {
         opacity: 0.45;
         pointer-events: none;
     }
@@ -167,7 +146,7 @@
                 </div>
 
                 <div class="text-white-50 small">
-                    Select an academic period and student to view or print the report card.
+                    Select a student to view their grade history and report cards.
                 </div>
             </div>
 
@@ -202,23 +181,18 @@
     </div>
 
 
-    <!-- FILTER -->
+    <!-- FILTER (class selector only) -->
+    <?php if (!empty($canSelectClass)): ?>
     <div class="filter-card p-4 mb-4">
-
         <div class="d-flex align-items-center mb-3">
-
             <i class="bi bi-funnel-fill text-primary me-2"></i>
-
             <h6 class="text-light fw-bold mb-0">
-                Report Period
+                Select Class
             </h6>
-
         </div>
 
         <div class="row g-3">
-
-            <?php if (!empty($canSelectClass)): ?>
-            <div class="col-12">
+            <div class="col-12 col-md-6">
                 <label for="printClass" class="form-label text-white-50 small">Class</label>
                 <select id="printClass" class="form-select custom-select-dark">
                     <?php foreach ($printClasses as $printClass): ?>
@@ -229,71 +203,9 @@
                     <?php endforeach; ?>
                 </select>
             </div>
-            <?php endif; ?>
-
-            <!-- Academic Year -->
-            <div class="col-md-6">
-
-                <label class="form-label text-white-50 small">
-                    Academic Year
-                </label>
-
-                <select id="academicYear"
-                        class="form-select custom-select-dark">
-
-                    <option value="">
-                        -- Select Academic Year --
-                    </option>
-
-                    <?php foreach (($academicYears ?? []) as $year): ?>
-
-                        <option value="<?= esc($year['id']) ?>">
-                            <?= esc($year['name']) ?>
-                        </option>
-
-                    <?php endforeach; ?>
-
-                </select>
-
-            </div>
-
-
-            <!-- Term -->
-            <div class="col-md-6">
-
-                <label class="form-label text-white-50 small">
-                    Term
-                </label>
-
-                <select id="term"
-                        class="form-select custom-select-dark"
-                        disabled>
-
-                    <option value="">
-                        -- Select Academic Year First --
-                    </option>
-
-                    <?php foreach (($terms ?? []) as $term): ?>
-
-                        <option
-                            value="<?= esc($term['id']) ?>"
-                            data-ay="<?= esc($term['academic_year_id']) ?>"
-                            data-number="<?= esc($term['number'] ?? '') ?>"
-                        >
-                            <?= esc($term['semester_name'] ?? '') ?>
-                            -
-                            <?= esc($term['name']) ?>
-                        </option>
-
-                    <?php endforeach; ?>
-
-                </select>
-
-            </div>
-
         </div>
-
     </div>
+    <?php endif; ?>
 
 
     <!-- STUDENT LIST -->
@@ -351,26 +263,8 @@
 
                         <div class="d-flex align-items-center gap-2 action-buttons">
 
-                            <a href="#"
-                               class="btn btn-sm rounded-pill view-report btn-view-report"
-                               data-student="<?= esc($student['id']) ?>" target="_blank">
-
-                                <i class="bi bi-eye me-1"></i>
-                                View
-
-                            </a>
-
-                            <a href="#"
-                               class="btn btn-sm rounded-pill extracurricular-report btn-extracurricular d-none"
-                               data-student="<?= esc($student['id']) ?>" target="_blank">
-
-                                <i class="bi bi-stars me-1"></i>
-                                Extracurricular
-
-                            </a>
-
                             <a href="<?= esc(base_url('student/dashboard/' . (int) $student['id']), 'attr') ?>"
-                               class="btn btn-sm rounded-pill summary-report btn-summary d-none"
+                               class="btn btn-sm rounded-pill btn-summary w-100"
                                target="_blank">
 
                                 <i class="bi bi-card-checklist me-1"></i>
@@ -422,170 +316,6 @@ $(document).ready(function () {
             window.location.assign(this.value);
         }
     });
-
-    const baseReportUrl =
-        "<?= base_url('report-card/student') ?>";
-
-    const baseExtracurricularUrl =
-        "<?= base_url('report-card/extracurricular') ?>";
-
-
-    // ============================================================
-    // Academic Year → Term
-    // ============================================================
-
-    function refreshTerms() {
-
-        const ay = $('#academicYear').val();
-        const $term = $('#term');
-
-        $term.find('option[data-ay]').each(function () {
-
-            $(this).toggle(
-                $(this).data('ay') == ay
-            );
-
-        });
-
-        if (ay) {
-
-            $term.prop('disabled', false);
-
-            $term.find('option:first')
-                .text('-- Select Term --');
-
-        } else {
-
-            $term.prop('disabled', true);
-            $term.val('');
-
-            $term.find('option:first')
-                .text('-- Select Academic Year First --');
-        }
-
-        updateLinks();
-    }
-
-
-    // ============================================================
-    // Build Student Report URLs
-    // ============================================================
-
-    function updateLinks() {
-
-        const ay   = $('#academicYear').val();
-        const term = $('#term').val();
-
-        const selectedTerm = $('#term option:selected');
-        const termNumber   = parseInt(selectedTerm.data('number'), 10);
-
-        // Extracurricular management is only available for Term 2 / Term 4.
-        const showExtracurricular = (termNumber === 2 || termNumber === 4);
-
-        $('.view-report').each(function () {
-
-            const studentId = $(this).data('student');
-
-            if (ay && term) {
-
-                const url =
-                    baseReportUrl +
-                    '/' + encodeURIComponent(studentId) +
-                    '?class_id=<?= esc($class['id']) ?>' +
-                    '&academic_year_id=' + encodeURIComponent(ay) +
-                    '&term_id=' + encodeURIComponent(term);
-
-                $(this)
-                    .attr('href', url)
-                    .removeClass('disabled');
-
-            } else {
-
-                $(this)
-                    .attr('href', '#')
-                    .addClass('disabled');
-
-            }
-
-        });
-
-        $('.extracurricular-report').each(function () {
-
-            const studentId = $(this).data('student');
-
-            if (showExtracurricular && ay && term) {
-
-                const url =
-                    baseExtracurricularUrl +
-                    '/' + encodeURIComponent(studentId) +
-                    '?class_id=<?= esc($class['id']) ?>' +
-                    '&academic_year_id=' + encodeURIComponent(ay) +
-                    '&term_id=' + encodeURIComponent(term);
-
-                $(this)
-                    .attr('href', url)
-                    .removeClass('disabled d-none');
-
-            } else {
-
-                $(this)
-                    .attr('href', '#')
-                    .addClass('d-none');
-
-            }
-
-        });
-
-        // Summary button appears under the same condition as Extracurricular.
-        $('.summary-report').each(function () {
-
-            if (showExtracurricular && ay && term) {
-                $(this).removeClass('d-none');
-            } else {
-                $(this).addClass('d-none');
-            }
-
-        });
-
-    }
-
-
-    $('#academicYear').on('change', function () {
-
-        $('#term').val('');
-
-        refreshTerms();
-
-    });
-
-
-    $('#term').on('change', function () {
-
-        updateLinks();
-
-    });
-
-
-    // Prevent opening report before period is selected
-
-    $('.view-report').on('click', function (e) {
-
-        if ($(this).hasClass('disabled')) {
-
-            e.preventDefault();
-
-            Swal.fire({
-                icon: 'info',
-                title: 'Select Report Period',
-                text: 'Please select Academic Year and Term first.'
-            });
-
-        }
-
-    });
-
-
-    refreshTerms();
 
 });
 

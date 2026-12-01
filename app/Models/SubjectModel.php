@@ -12,8 +12,9 @@ class SubjectModel extends Model
     protected $allowedFields  = [
         'division_id',
         'subject_code',
-        'subject_name',
-        'description',
+                'subject_name',
+                'translate',
+                'description',
     ];
 
     protected $useTimestamps  = true;

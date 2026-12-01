@@ -32,6 +32,14 @@
         </div>
 
         <div class="mb-3">
+            <label class="form-label">Translate</label>
+            <input type="text"
+                   name="translate"
+                   class="form-control"
+                   value="<?= old('translate', $subject['translate'] ?? '') ?>">
+        </div>
+
+        <div class="mb-3">
             <label class="form-label">Description</label>
             <textarea name="description"
                       class="form-control"

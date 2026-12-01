@@ -679,10 +679,7 @@ class ReportCardController extends BaseController
         }
 
         session()->setFlashdata('success', 'Extracurricular grades saved.');
-        return redirect()->to(base_url('report-card/extracurricular/' . (int) $studentId)
-            . '?class_id=' . (int) $classId
-            . '&academic_year_id=' . (int) $this->request->getPost('academic_year_id')
-            . '&term_id=' . (int) $termId);
+        return redirect()->to(base_url('student/dashboard/' . (int) $studentId));
     }
 
 
@@ -800,6 +797,7 @@ class ReportCardController extends BaseController
             if (!$gbIds) {
                 $rows[] = [
                     'subject'      => $subjectName,
+                    'translate'    => $subject['translate'] ?? '',
                     'score'        => null,
                     'grade'        => null,
                     'distribution' => ['A' => 0, 'B' => 0, 'C' => 0, 'D' => 0],
@@ -843,6 +841,7 @@ class ReportCardController extends BaseController
 
             $rows[] = [
                 'subject'      => $subjectName,
+                'translate'    => $subject['translate'] ?? '',
                 'score'        => $thisStudentFinal,
                 'grade'        => $thisStudentFinal !== null ? $this->letterGrade($thisStudentFinal) : null,
                 'distribution' => $distribution,
@@ -873,6 +872,13 @@ class ReportCardController extends BaseController
             ->select('extracurriculars.name, extracurricular_grades.grade')
             ->findAll();
 
+        // ---- teacher's note for this term ----
+        $noteRow = (new \App\Models\StudentTermNoteModel())
+            ->where('student_id', $student['id'])
+            ->where('term_id', $term['id'])
+            ->first();
+        $teacherNote = $noteRow['note'] ?? '';
+
         return view('report_card/even_term', [
             'student'      => $student,
             'class'        => $class,
@@ -882,6 +888,7 @@ class ReportCardController extends BaseController
             'rows'         => $rows,
             'extracurricularRows' => $extracurricularRows,
             'attendance'   => $attendance,
+            'teacherNote'  => $teacherNote,
         ]);
     }
 

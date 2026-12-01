@@ -164,9 +164,28 @@ public function dashboard($studentId)
             $byTerm[$termId]['teacher_note'] = $notes[$termId] ?? '';
         }
 
-        $byTermReversed = array_reverse($byTerm, true); 
+        // ---- extracurriculars + this student's grades per term (for inline modal) ----
+                $divisionId = $student['division_id'] ?? null;
+                $extracurriculars = [];
+                $extracurricularGrades = [];
 
-        return view('student/report/dashboard', [
+                if ($divisionId) {
+                    $extracurriculars = (new \App\Models\ExtracurricularModel())
+                        ->where('division_id', $divisionId)
+                        ->where('is_active', 1)
+                        ->orderBy('name', 'ASC')
+                        ->findAll();
+
+                    foreach ((new \App\Models\ExtracurricularGradeModel())
+                                 ->where('student_id', $studentId)
+                                 ->findAll() as $eg) {
+                        $extracurricularGrades[$eg['term_id']][$eg['extracurricular_id']] = $eg['grade'];
+                    }
+                }
+
+                $byTermReversed = array_reverse($byTerm, true);
+
+                return view('student/report/dashboard', [
         'student'            => $student,
         'byTerm'             => $byTermReversed, 
         'chartLabels'        => $chartLabels,    
@@ -177,8 +196,10 @@ public function dashboard($studentId)
         'lifetimeAttendance' => $lifetimeAttendance,
         // Kirim variabel baru ini ke View untuk membuat Dropdown Filter
         'availableSubjects'  => $availableSubjects,
-        'selectedSubjectId'  => $selectedSubjectId,
-    ]);
+                'selectedSubjectId'  => $selectedSubjectId,
+                'extracurriculars'   => $extracurriculars,
+                'extracurricularGrades' => $extracurricularGrades,
+            ]);
 }
 
     public function saveTermNote($studentId)

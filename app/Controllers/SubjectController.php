@@ -59,8 +59,9 @@ class SubjectController extends BaseController
         $data = [
             'division_id'  => $divisionId,
             'subject_code' => trim((string) $this->request->getPost('subject_code')),
-            'subject_name' => trim((string) $this->request->getPost('subject_name')),
-            'description'  => $this->request->getPost('description'),
+                        'subject_name' => trim((string) $this->request->getPost('subject_name')),
+                        'translate'    => trim((string) $this->request->getPost('translate')),
+                        'description'  => $this->request->getPost('description'),
         ];
 
         if ($data['subject_name'] === '') {

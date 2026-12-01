@@ -139,24 +139,73 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
 
 <table class="borderless" style="width:100%;">
     <tr>
-        <td style="width:20%;">Student's Name</td>
-        <td style="width:50%;">: <?= esc($studentName) ?></td>
-        <td style="width:30%;">
-            <?= esc($semesterLabel) ?> AY <?= esc($academicYearName) ?>
+        <td style="width:20%; white-space:nowrap; padding-left:20px;">
+            <table class="borderless" style="width:100%;">
+                <tr>
+                    <td style="width:110px;">
+                        <span style="font-weight:bold;">Student's Name</span>
+                        <br><span style="font-size:10px; font-style:italic;">Nama Siswa</span>
+                    </td>
+                    <td>
+                        <span style="font-weight:bold;">&nbsp;&nbsp;&nbsp;: <?= esc($studentName) ?></span>
+                        <br><span style="font-size:10px; font-style:italic;">&nbsp;&nbsp;&nbsp;: <?= esc($studentName) ?></span>
+                    </td>
+                </tr>
+            </table>
+        </td>
+        <td style="width:30%;"></td>
+        <td style="width:50%; white-space:nowrap; text-align:left;">
+            <table class="borderless" style="width:100%;">
+                <tr>
+                    <td style="width:110px;">
+                        <span style="font-weight:bold;">Semester</span>
+                        <br><span style="font-size:10px; font-style:italic;">Semester</span>
+                    </td>
+                    <td>
+                        <span style="font-weight:bold;">&nbsp;&nbsp;&nbsp;: <?= esc($semesterLabel) ?></span>
+                        <br><span style="font-size:10px; font-style:italic;">&nbsp;&nbsp;&nbsp;: <?= esc($semesterLabel) ?></span>
+                    </td>
+                </tr>
+            </table>
         </td>
     </tr>
 
     <tr>
-        <td>Class</td>
-        <td>: <?= esc($className) ?></td>
-        <td style="">
-            Term : <?= esc($termName) ?>
+        <td style="white-space:nowrap; padding-left:20px;">
+            <table class="borderless" style="width:100%;">
+                <tr>
+                    <td style="width:110px;">
+                        <span style="font-weight:bold;">Class</span>
+                        <br><span style="font-size:10px; font-style:italic;">Kelas</span>
+                    </td>
+                    <td>
+                        <span style="font-weight:bold;">&nbsp;&nbsp;&nbsp;: <?= esc($className) ?></span>
+                        <br><span style="font-size:10px; font-style:italic;">&nbsp;&nbsp;&nbsp;: <?= esc($className) ?></span>
+                    </td>
+                </tr>
+            </table>
+        </td>
+        <td></td>
+        <td style="white-space:nowrap;">
+            <table class="borderless" style="width:100%;">
+                <tr>
+                    <td style="width:110px;">
+                        <span style="font-weight:bold;">Academic Year</span>
+                        <br><span style="font-size:10px; font-style:italic;">Tahun Ajaran</span>
+                    </td>
+                    <td>
+                        <span style="font-weight:bold;">&nbsp;&nbsp;&nbsp;: <?= esc($academicYearName) ?></span>
+                        <br><span style="font-size:10px; font-style:italic;">&nbsp;&nbsp;&nbsp;: <?= esc($academicYearName) ?></span>
+                    </td>
+                </tr>
+            </table>
         </td>
     </tr>
 </table>
 
-<p style="margin-top:18px; font-size:15px; font-weight:bold;">
-    A. ACADEMIC PROGRESS
+<p style="margin-top:18px; font-size:15px;">
+    <span style="font-weight:bold;">A. ACADEMIC PROGRESS</span>
+    <br><span style="font-size:12px; font-style:italic;">Kemajuan Akademik</span>
 </p>
 
 <!-- ========================================================= -->
@@ -167,13 +216,24 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
 
     <thead>
         <tr>
-            <th rowspan="2" style="width:6%;">No</th>
-            <th rowspan="2" style="width:34%;">Subject</th>
-            <th rowspan="2" style="width:12%;">Score</th>
-            <th rowspan="2" style="width:10%;">Grade</th>
+            <th rowspan="2" style="width:6%;">
+            No<br><span style="font-size:10px; font-style:italic;">Nomor</span>
+        </th>
+            <th rowspan="2" style="width:34%;">
+                <span style="font-weight:bold;">Subject</span>
+                <br><span style="font-size:10px; font-style:italic;">Mata Pelajaran</span>
+            </th>
+            <th rowspan="2" style="width:12%;">
+                <span style="font-weight:bold;">Score</span>
+                <br><span style="font-size:10px; font-style:italic;">Nilai</span>
+            </th>
+            <th rowspan="2" style="width:10%;">
+                <span style="font-weight:bold;">Grade</span>
+                <br><span style="font-size:10px; font-style:italic;">Predikat</span>
+            </th>
             <th colspan="4">
-                Number of same-class students achieving the scores<br>
-                (Jumlah siswa dalam kelas yang mencapai nilai:)
+                <span style="font-weight:bold;">Number of same-class students achieving the scores</span>
+                <br><span style="font-size:10px; font-style:italic;">Jumlah siswa dalam kelas yang mencapai nilai:</span>
             </th>
         </tr>
         <tr>
@@ -189,7 +249,12 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
             <?php foreach ($rows as $index => $row): ?>
             <tr>
                 <td><?= $index + 1 ?></td>
-                <td class="subject-cell"><?= esc($row['subject']) ?></td>
+                <td class="subject-cell">
+                    <span style="font-weight:bold;"><?= esc($row['subject']) ?></span>
+                    <?php if (!empty($row['translate'])): ?>
+                        <br><span style="font-size:10px; font-style:italic;"><?= esc($row['translate']) ?></span>
+                    <?php endif; ?>
+                </td>
                 <td>
                     <?= $row['score'] !== null ? esc(number_format($row['score'])) : '-' ?>
                 </td>
@@ -394,6 +459,24 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
                 <tr>
                     <td style="text-align:left; font-weight:bold;">Total absence</td>
                     <td style="font-weight:bold;"><?= $totalAbsence ?> days</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p style="margin-top:22px; font-size:15px; font-weight:bold;">
+            D. TEACHER'S NOTE / CATATAN GURU
+        </p>
+
+        <table class="main-table" style="width:100%;">
+            <tbody>
+                <tr>
+                    <td style="text-align:left; vertical-align:top; min-height:80px;">
+                        <?php if (trim((string) ($teacherNote ?? '')) !== ''): ?>
+                            <?= nl2br(esc($teacherNote)) ?>
+                        <?php else: ?>
+                            <span style="color:#888;">No teacher's note for this term.</span>
+                        <?php endif; ?>
+                    </td>
                 </tr>
             </tbody>
         </table>

@@ -29,8 +29,9 @@
                 <thead>
                     <tr>
                         <th class="ps-3">Code</th>
-                        <th>Subject Name</th>
-                        <th>Description</th>
+                                                <th>Subject Name</th>
+                                                <th>Translate</th>
+                                                <th>Description</th>
                         <th class="text-end pe-3">Actions</th>
                     </tr>
                 </thead>
@@ -48,6 +49,12 @@
                                 <?= esc($s['subject_name']) ?>
                             </div>
                         </td>
+
+                        <td>
+                                                    <span class="text-dark-50 small">
+                                                        <?= esc($s['translate'] ?: '-') ?>
+                                                    </span>
+                                                </td>
 
                         <td>
                             <span class="text-dark-50 small">
