@@ -343,6 +343,7 @@ $routes->get('gradebook/curriculum', 'GradebookController::curriculum', ['filter
 $routes->get('gradebook/directory', 'StudentDashboardController::directory', ['filter' => 'auth']);
 $routes->get('student/dashboard/(:num)', 'StudentDashboardController::dashboard/$1', ['filter' => 'auth']);
 $routes->post('student/dashboard/(:num)/note', 'StudentDashboardController::saveTermNote/$1', ['filter' => ['auth', 'csrf']]);
+$routes->post('student/dashboard/(:num)/note/generate', 'StudentDashboardController::generateTermNote/$1', ['filter' => ['auth', 'csrf']]);
 
 $routes->group('lock', ['filter' => 'curriculum'], function ($routes) {
     $routes->get('terms', 'TermLockController::index');

@@ -304,9 +304,16 @@
                                             <form method="post" action="<?= esc(base_url('student/dashboard/' . (int) $student['id'] . '/note'), 'attr') ?>">
                                                 <?= csrf_field() ?>
                                                 <input type="hidden" name="term_id" value="<?= esc($termId) ?>">
+                                                <label class="form-label fw-bold mt-2 mb-1" style="font-size: 0.85rem;">English</label>
+                                                <textarea name="note_en" class="form-control form-control-sm" rows="3"
+                                                          placeholder="Write the summary in English..."><?= esc($term['teacher_note_en'] ?? '') ?></textarea>
+                                                <label class="form-label fw-bold mt-2 mb-1" style="font-size: 0.85rem;">Bahasa Indonesia</label>
                                                 <textarea name="note" class="form-control form-control-sm" rows="3"
-                                                          placeholder="Write a summary for this term..."><?= esc($term['teacher_note'] ?? '') ?></textarea>
+                                                          placeholder="Write the summary in Indonesian..."><?= esc($term['teacher_note'] ?? '') ?></textarea>
                                                 <div class="d-flex justify-content-end mt-2">
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary me-2" id="generateNoteBtn-<?= (int) $termId ?>">
+                                                        <i class="bi bi-magic me-1"></i>Generate with AI
+                                                    </button>
                                                     <button type="submit" class="btn btn-sm btn-primary">
                                                         <i class="bi bi-check-lg me-1"></i>Save Note
                                                     </button>
@@ -461,6 +468,55 @@ document.querySelectorAll('.btn-extra-modal').forEach(function (btn) {
     const values = extraGrades[termId] || {};
     document.querySelectorAll('.extra-grade').forEach(function (sel) {
       sel.value = values[sel.dataset.extra] || '';
+    });
+  });
+});
+
+// ---- Generate Teacher's Note with AI ----
+const csrfName = <?= json_encode(csrf_token()) ?>;
+
+document.querySelectorAll('[id^="generateNoteBtn-"]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    const termId = this.id.replace('generateNoteBtn-', '');
+    const form = this.closest('form');
+    const enArea = form.querySelector('textarea[name="note_en"]');
+    const idArea = form.querySelector('textarea[name="note"]');
+    const csrfInput = form.querySelector('input[name="' + csrfName + '"]');
+    const csrfValue = csrfInput ? csrfInput.value : '';
+
+    const originalHtml = this.innerHTML;
+    this.disabled = true;
+    this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Generating...';
+
+    fetch('<?= base_url('student/dashboard/' . (int) $student['id'] . '/note/generate') ?>', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: new URLSearchParams({ term_id: termId, [csrfName]: csrfValue })
+    })
+    .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+    .then(function (r) {
+      if (!r.ok) throw new Error(r.data.error || 'Generation failed');
+      enArea.value = r.data.note_en || '';
+      idArea.value = r.data.note || '';
+
+      // The server rotates the CSRF hash after every successful request
+      // (Security::$regenerate = true), so refresh every hidden CSRF field
+      // on the page with the new hash to keep Save/Generate working.
+      if (r.data.csrf) {
+        document.querySelectorAll('input[name="' + csrfName + '"]').forEach(function (inp) {
+          inp.value = r.data.csrf;
+        });
+      }
+    })
+    .catch(function (err) {
+      alert('AI generation failed: ' + err.message);
+    })
+    .finally(function () {
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
     });
   });
 });

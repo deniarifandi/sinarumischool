@@ -524,21 +524,44 @@ public function dashboard()
         }
 
         $data = $this->request->getPost([
-            'name','username','gender','nip','nik','placebirth',
-            'datebirth','religion','marital','phone','bca',
-            'address','bpjskesehatan','bpjsketenagakerjaan',
-            'kkb','kkbstart','kkbnomor'
-        ]);
+                    'name','username','gender','nip','nik','placebirth',
+                    'datebirth','religion','marital','phone','bca',
+                    'address','bpjskesehatan','bpjsketenagakerjaan',
+                    'kkb','kkbstart','kkbnomor'
+                ]);
 
-        if ($password = $this->request->getPost('password')) {
-            $data['password'] = password_hash($password, PASSWORD_DEFAULT);
-        }
+                if ($password = $this->request->getPost('password')) {
+                    $data['password'] = password_hash($password, PASSWORD_DEFAULT);
+                }
 
-        $id
-            ? $this->userModel->update($id, $data)
-            : $this->userModel->insert($data);
+                // Upload handler (mirrors Profile.php so pasfoto/dokumen tersimpan)
+                $files = [
+                    'pasfoto' => 'uploads/avatar',
+                    'filektp' => 'uploads/docs',
+                    'filekk'  => 'uploads/docs',
+                    'arsip'   => 'uploads/arsip',
+                ];
+                foreach ($files as $field => $path) {
+                    $file = $this->request->getFile($field);
+                    if ($file && $file->isValid()) {
+                        $newName = $file->getRandomName();
+                        $file->move($path, $newName);
+                        $data[$field] = $path.'/'.$newName;
+                    } elseif ($file && $file->hasMoved()) {
+                        // ignore: already moved/handled
+                    } elseif ($this->request->getPost('remove_'.$field)) {
+                        // checkbox "hapus file" → tampilkan placeholder kosong
+                        $data[$field] = null;
+                    }
+                }
 
-        return redirect()->to('/users')->with('success', 'User saved');
+                $id
+                            ? $this->userModel->update($id, $data)
+                            : $this->userModel->insert($data);
+
+                        $savedId = $id ?? $this->userModel->getInsertID();
+
+                        return redirect()->to('/users/edit/'.$savedId)->with('success', 'User saved');
     }
 
     public function delete($id)

@@ -156,12 +156,16 @@ public function dashboard($studentId)
     $noteModel = new \App\Models\StudentTermNoteModel();
         $notes = [];
         foreach ($noteModel->where('student_id', $studentId)->findAll() as $note) {
-            $notes[$note['term_id']] = $note['note'];
+            $notes[$note['term_id']] = [
+                'note'    => $note['note'],
+                'note_en' => $note['note_en'],
+            ];
         }
 
         // Attach each term's note to its block in the grade history.
         foreach ($byTerm as $termId => $term) {
-            $byTerm[$termId]['teacher_note'] = $notes[$termId] ?? '';
+            $byTerm[$termId]['teacher_note']     = $notes[$termId]['note'] ?? '';
+            $byTerm[$termId]['teacher_note_en']  = $notes[$termId]['note_en'] ?? '';
         }
 
         // ---- extracurriculars + this student's grades per term (for inline modal) ----
@@ -206,6 +210,7 @@ public function dashboard($studentId)
 {
     $termId = $this->request->getPost('term_id');
     $note   = trim((string) $this->request->getPost('note'));
+    $noteEn = trim((string) $this->request->getPost('note_en'));
 
     if (!$termId) {
         throw new \CodeIgniter\Exceptions\PageNotFoundException('term_id wajib diisi.');
@@ -219,17 +224,241 @@ public function dashboard($studentId)
         ->first();
 
     if ($existing) {
-        $noteModel->update($existing['id'], ['note' => $note]);
+        $noteModel->update($existing['id'], ['note' => $note, 'note_en' => $noteEn]);
     } else {
         $noteModel->insert([
             'student_id' => $studentId,
             'term_id'    => $termId,
             'note'       => $note,
+            'note_en'    => $noteEn,
         ]);
     }
 
     session()->setFlashdata('success', 'Teacher\'s note berhasil disimpan.');
     return redirect()->to(base_url('student/dashboard/' . (int) $studentId));
+}
+
+    /**
+     * Generate a bilingual teacher's note (English + Indonesian) using the AI service,
+     * based on the student's full academic context shown on the dashboard
+     * (all terms, per-subject scores, averages, attendance, extracurriculars).
+     */
+    public function generateTermNote($studentId)
+{
+    $termId = (int) $this->request->getPost('term_id');
+
+    if (!$termId) {
+        return $this->response
+            ->setStatusCode(422)
+            ->setJSON(['error' => 'term_id wajib diisi.']);
+    }
+
+    $student = $this->studentModel
+        ->select('students.*, classes.class_name, classes.grade')
+        ->join('classes', 'classes.id = students.class_id', 'left')
+        ->where('students.id', $studentId)
+        ->where('students.deleted_at', null)
+        ->first();
+
+    if (!$student) {
+        return $this->response
+            ->setStatusCode(404)
+            ->setJSON(['error' => 'Murid tidak ditemukan.']);
+    }
+
+    $termModel = new \App\Models\TermModel();
+    $term = $termModel->find($termId);
+
+    if (!$term) {
+        return $this->response
+            ->setStatusCode(404)
+            ->setJSON(['error' => 'Term tidak ditemukan.']);
+    }
+
+    // =========================================================
+    // Rebuild the same data the dashboard page shows:
+    // all terms grouped, per-subject averages, overall average,
+    // lifetime attendance, extracurriculars per term.
+    // =========================================================
+    $gradeHistory = $this->gradebookScoreModel->getGradeHistory((int) $studentId);
+
+    $byTerm = [];
+    $allScores = [];
+
+    foreach ($gradeHistory as $row) {
+        if (!isset($byTerm[$row['term_id']])) {
+            $byTerm[$row['term_id']] = [
+                'term_name'          => $row['term_name'],
+                'term_number'        => $row['term_number'] ?? null,
+                'semester_name'      => $row['semester_name'],
+                'academic_year_name' => $row['academic_year_name'],
+                'class_name'         => $row['class_name'],
+                'subjects'           => [],
+            ];
+        }
+
+        $byTerm[$row['term_id']]['subjects'][] = $row;
+    }
+
+    // per-subject & per-term averages (same logic as the dashboard)
+    foreach ($byTerm as $tid => $termBlock) {
+        $termScores = [];
+
+        foreach ($termBlock['subjects'] as $index => $s) {
+            $rowScores = [];
+
+            foreach ([$this->resolveScore($s['ct1'], $s['ct1_remedial']),
+                      $this->resolveScore($s['ct2'], $s['ct2_remedial'])] as $val) {
+                if ($val !== null) {
+                    $rowScores[] = $val;
+                    $termScores[] = $val;
+                }
+            }
+
+            foreach (['individual_project', 'group_project'] as $field) {
+                if (is_numeric($s[$field])) {
+                    $rowScores[] = (float) $s[$field];
+                    $termScores[] = (float) $s[$field];
+                }
+            }
+
+            $byTerm[$tid]['subjects'][$index]['subject_average'] = !empty($rowScores)
+                ? round(array_sum($rowScores) / count($rowScores), 1)
+                : null;
+        }
+
+        $byTerm[$tid]['term_average'] = !empty($termScores)
+            ? round(array_sum($termScores) / count($termScores), 1)
+            : null;
+
+        foreach ($termScores as $val) {
+            $allScores[] = $val;
+        }
+    }
+
+    $overallAverage = !empty($allScores)
+        ? round(array_sum($allScores) / count($allScores), 1)
+        : null;
+
+    // lifetime attendance (across all recorded terms)
+    $attendance = null;
+    $allDates = array_column($gradeHistory, 'start_date');
+    if (!empty($allDates)) {
+        $attendance = $this->studentModel->getAttendanceSummary(
+            (int) $studentId,
+            (int) $student['class_id'],
+            min($allDates),
+            max($allDates)
+        );
+    }
+
+    // extracurriculars joined across all terms
+    $extrasByTerm = [];
+    if (!empty($student['division_id'])) {
+        $extracurriculars = (new \App\Models\ExtracurricularModel())
+            ->where('division_id', $student['division_id'])
+            ->where('is_active', 1)
+            ->orderBy('name', 'ASC')
+            ->findAll();
+
+        $extraGrades = [];
+        foreach ((new \App\Models\ExtracurricularGradeModel())
+                     ->where('student_id', $studentId)
+                     ->findAll() as $eg) {
+            $extraGrades[$eg['term_id']][$eg['extracurricular_id']] = $eg['grade'];
+        }
+
+        foreach ($extracurriculars as $ex) {
+            foreach ($extraGrades as $etid => $grades) {
+                if (!empty($grades[$ex['id']])) {
+                    $extrasByTerm[$etid][] = $ex['name'] . ': ' . $grades[$ex['id']];
+                }
+            }
+        }
+    }
+
+    // =========================================================
+    // Build the text context for the AI
+    // =========================================================
+    $termLines = [];
+    foreach ($byTerm as $tid => $termBlock) {
+        $subjectLines = [];
+        foreach ($termBlock['subjects'] as $s) {
+            $subjectLines[] = sprintf(
+                '- %s: CT1 %s / CT2 %s / Indv %s / Group %s / Avg %s',
+                $s['subject_name'] ?? '',
+                $s['ct1'] ?? '-',
+                $s['ct2'] ?? '-',
+                $s['individual_project'] ?? '-',
+                $s['group_project'] ?? '-',
+                $s['subject_average'] !== null ? number_format($s['subject_average']) : '-'
+            );
+        }
+
+        $termLines[] = sprintf(
+            "Term: %s (semester %s, %s) - term average: %s\nSubjects:\n%s\n%s",
+            $termBlock['term_name'],
+            $termBlock['semester_name'],
+            $termBlock['academic_year_name'],
+            $termBlock['term_average'] !== null ? number_format($termBlock['term_average']) : 'N/A',
+            implode("\n", $subjectLines),
+            !empty($extrasByTerm[$tid])
+                ? 'Extracurriculars: ' . implode(', ', $extrasByTerm[$tid])
+                : 'Extracurriculars: none'
+        );
+    }
+
+    $systemPrompt = 'You are a helpful elementary-school teacher writing report-card notes. '
+        . 'Write in a warm, encouraging, professional tone. Always answer with ONLY valid JSON '
+        . 'in exactly this shape: {"note_en": "...", "note": "..."} where note_en is the English '
+        . 'version and note is its translation in Bahasa Indonesia (Indonesian language). '
+        . 'The note field MUST be written in proper Bahasa Indonesia, not any other language. '
+        . 'Do not wrap in markdown fences.';
+
+    $context = sprintf(
+        "Student name: %s\nClass: %s\n\n"
+        . "Academic performance across ALL terms of this academic year:\n%s\n\n"
+        . "Overall average across all terms: %s\n\n"
+        . "Lifetime attendance: %s sickness, %s authorized, %s unauthorized absence days\n\n"
+        . "Write a 4-6 sentence report-card teacher's note that summarises the student's overall "
+        . "progress across all terms (not only the latest one), highlighting strengths, any areas "
+        . "that need improvement, attendance and extracurricular participation. Keep a positive "
+        . "and encouraging tone.",
+        $student['name'] ?? '',
+        $student['class_name'] ?? '',
+        implode("\n\n", $termLines),
+        $overallAverage !== null ? number_format($overallAverage) : 'N/A',
+        (int) ($attendance['sickness'] ?? 0),
+        (int) ($attendance['authorized'] ?? 0),
+        (int) ($attendance['unauthorized'] ?? 0)
+    );
+
+    $ai = new \App\Services\AnthropicService();
+    $raw = $ai->chat($systemPrompt, [['role' => 'user', 'content' => $context]]);
+
+    // ---- parse the JSON response ----
+    $noteEn = '';
+    $note   = '';
+
+    if (preg_match('/\{.*\}/s', $raw, $m)) {
+        $decoded = json_decode($m[0], true);
+        if (is_array($decoded)) {
+            $noteEn = trim((string) ($decoded['note_en'] ?? ''));
+            $note   = trim((string) ($decoded['note'] ?? ''));
+        }
+    }
+
+    if ($noteEn === '' && $note === '') {
+        return $this->response
+            ->setStatusCode(502)
+            ->setJSON(['error' => $raw]);
+    }
+
+    return $this->response->setJSON([
+        'note_en' => $noteEn,
+        'note'    => $note,
+        'csrf'    => csrf_hash(),
+    ]);
 }
 
     public function dashboardOLD($studentId)

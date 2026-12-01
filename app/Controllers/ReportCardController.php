@@ -877,7 +877,17 @@ class ReportCardController extends BaseController
             ->where('student_id', $student['id'])
             ->where('term_id', $term['id'])
             ->first();
-        $teacherNote = $noteRow['note'] ?? '';
+        $teacherNote   = $noteRow['note'] ?? '';
+        $teacherNoteEn = $noteRow['note_en'] ?? '';
+
+        // ---- class teacher (from classes.classteacher_id) ----
+        $teacher = ['name' => ''];
+        if (!empty($class['classteacher_id'])) {
+            $teacherData = (new \App\Models\UserModel())->find($class['classteacher_id']);
+            if ($teacherData) {
+                $teacher['name'] = $teacherData['name'] ?? '';
+            }
+        }
 
         return view('report_card/even_term', [
             'student'      => $student,
@@ -889,6 +899,8 @@ class ReportCardController extends BaseController
             'extracurricularRows' => $extracurricularRows,
             'attendance'   => $attendance,
             'teacherNote'  => $teacherNote,
+            'teacherNoteEn'=> $teacherNoteEn,
+            'teacher'      => $teacher,
         ]);
     }
 

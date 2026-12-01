@@ -40,7 +40,7 @@ $sections = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Data Detail Karyawan - <?= $display($user['name']) ?></title>
+    <title>Recruitment Data Form - <?= $display($user['name']) ?></title>
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; background: #eef1f5; color: #222; font: 12px Arial, sans-serif; }
@@ -78,7 +78,7 @@ $sections = [
     <main>
         <header>
             <div class="header-text">
-            <h1>Data Detail Karyawan</h1>
+            <h1>Recruitment Data Form</h1>
             <p><?= $display($user['name']) ?> | ID: <?= $display($user['id']) ?></p>
             <p><strong>Nama Divisi:</strong> <?= $display(implode(', ', $divisions)) ?></p>
             <p><strong>Jabatan (Position):</strong> <?= $display(implode(', ', $positions)) ?></p>
