@@ -47,9 +47,9 @@ public function dashboard($studentId)
     // 1. Tangkap parameter filter subject dari URL (GET request)
     $selectedSubjectId = $this->request->getGet('subject_id');
 
-    $gradeHistory = $this->gradebookScoreModel->getGradeHistory((int) $studentId);
+    $gradeHistory = $this->gradebookScoreModel->getGradeHistory((int) $studentId, 'asc', (int) ($student['class_id'] ?? null));
 
-    // 2. Kumpulkan daftar unik semua mata pelajaran untuk dropdown filter
+        // 2. Kumpulkan daftar unik semua mata pelajaran untuk dropdown filter
     $availableSubjects = [];
     foreach ($gradeHistory as $row) {
         $availableSubjects[$row['subject_id']] = $row['subject_name'];
@@ -280,10 +280,10 @@ public function dashboard($studentId)
     // all terms grouped, per-subject averages, overall average,
     // lifetime attendance, extracurriculars per term.
     // =========================================================
-    $gradeHistory = $this->gradebookScoreModel->getGradeHistory((int) $studentId);
+    $gradeHistory = $this->gradebookScoreModel->getGradeHistory((int) $studentId, 'asc', (int) ($student['class_id'] ?? null));
 
-    $byTerm = [];
-    $allScores = [];
+        $byTerm = [];
+        $allScores = [];
 
     foreach ($gradeHistory as $row) {
         if (!isset($byTerm[$row['term_id']])) {

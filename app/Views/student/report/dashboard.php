@@ -57,9 +57,10 @@
             </div>
         </div>
 
-        <a href="<?= base_url('gradebook/directory') ?>" onclick="history.back(); return false;" class="btn btn-outline-secondary rounded-pill px-4 shadow-sm">
-    <i class="bi bi-arrow-left me-2"></i> Back
-</a>
+        <a href="javascript:void(0)" onclick="window.close(); return false;"
+                   class="btn btn-outline-secondary rounded-pill px-4 shadow-sm">
+            <i class="bi bi-x-lg me-2"></i> Close
+        </a>
 
         <!-- Filter Subject -->
         <div class="main-card p-3 mb-0 d-flex justify-content-end align-items-center shadow-sm ms-auto w-100" style="max-width: 400px; border-radius: 0.75rem;">
