@@ -79,7 +79,7 @@ $term2Name = $term['name'] ?? 'Term 2';
    A fixed large min-width guarantees the table exceeds the container so columns stay wide. */
 .gradebook-screen #gradebookTable.even-ct-table {
     width: max-content !important;
-    min-width: 1500px !important;
+    min-width: 1900px !important;
     table-layout: auto !important;
 }
 .even-ct-table td, .even-ct-table th {
@@ -114,6 +114,9 @@ $term2Name = $term['name'] ?? 'Term 2';
 }
 .even-ct-table .rem-val { color: #6b7280; font-weight: 500; font-style: italic; }
 .even-ct-table .val-cell { font-weight: 700; color: #111827; font-size: 0.95rem; }
+.even-ct-table .computed-val { font-weight: 700; color: #0f766e; font-size: 0.95rem; }
+.even-ct-table .avg-col { background: #ecfdf5 !important; }
+.even-ct-table thead th.avg-col { background: #d1fae5 !important; color: #065f46; }
 .even-ct-table .t1-readonly { color: #374151; font-weight: 600; }
 .even-ct-table .muted-dash { color: #cbd5e1; }
 
@@ -124,9 +127,10 @@ $term2Name = $term['name'] ?? 'Term 2';
     display: inline-block; min-width: 38px; padding: 5px 12px; border-radius: 8px;
     font-weight: 800; color: #fff; font-size: 1rem;
 }
-.even-ct-table .grade-ok  { background: #15803d; }
-.even-ct-table .grade-mid { background: #d97706; }
-.even-ct-table .grade-low { background: #a8626b; }
+.even-ct-table .grade-a { background: #22c55e; }  /* A - bright green */
+.even-ct-table .grade-b { background: #a3c93a; }  /* B - yellow-green */
+.even-ct-table .grade-c { background: #f97316; }  /* C - orange-red */
+.even-ct-table .grade-d { background: #dc2626; }  /* D - vivid red */
 
 .even-ct-table .student-name-cell {
     position: sticky; left: 0; z-index: 6; background: #fff;
@@ -177,29 +181,33 @@ $term2Name = $term['name'] ?? 'Term 2';
                 <tr>
                     <th rowspan="3" class="text-center" style="min-width:44px;">No</th>
                     <th rowspan="3" class="student-name-cell">Student</th>
-                    <th colspan="8" class="text-center grp grp-ct">Chapter Test</th>
-                    <th colspan="2" class="text-center grp">Individual Project</th>
-                    <th colspan="2" class="text-center grp">Group Project</th>
+                    <th colspan="10" class="text-center grp grp-ct">Chapter Test</th>
+                    <th colspan="3" class="text-center grp">Individual Project</th>
+                    <th colspan="3" class="text-center grp">Group Project</th>
                     <th rowspan="3" class="text-center report-col" style="min-width:96px; line-height:1.15;">Report<br>Score</th>
                     <th rowspan="3" class="text-center grade-col" style="min-width:70px;">Grade</th>
                 </tr>
                 <tr>
-                    <th colspan="4" class="text-center term-tier term-t1">Term 1</th>
-                    <th colspan="4" class="text-center term-tier term-t2">Term 2</th>
+                    <th colspan="5" class="text-center term-tier term-t1">Term 1</th>
+                    <th colspan="5" class="text-center term-tier term-t2">Term 2</th>
                     <th rowspan="2" class="text-center sub">T1</th>
                     <th rowspan="2" class="text-center sub">T2</th>
+                    <th rowspan="2" class="text-center sub avg-col">Ave</th>
                     <th rowspan="2" class="text-center sub">T1</th>
                     <th rowspan="2" class="text-center sub">T2</th>
+                    <th rowspan="2" class="text-center sub avg-col">Ave</th>
                 </tr>
                 <tr>
                     <th class="text-center sub">CT 1</th>
                     <th class="text-center sub rem-h">Rem</th>
                     <th class="text-center sub">CT 2</th>
                     <th class="text-center sub rem-h">Rem</th>
+                    <th class="text-center sub avg-col">Ave</th>
                     <th class="text-center sub">CT 3</th>
                     <th class="text-center sub rem-h">Rem</th>
                     <th class="text-center sub">CT 4</th>
                     <th class="text-center sub rem-h">Rem</th>
+                    <th class="text-center sub avg-col">Ave</th>
                 </tr>
             </thead>
 
@@ -252,10 +260,11 @@ $term2Name = $term['name'] ?? 'Term 2';
                         </td>
 
                         <!-- ==== Chapter Test: CT1, Rem, CT2, Rem (Term 1 raw) ==== -->
-                        <td class="text-center"><span class="t1-readonly"><?= $t1_ct1 === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_ct1)) ?></span></td>
+                        <td class="text-center"><span class="t1-readonly" data-cell="t1_ct1"><?= $t1_ct1 === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_ct1)) ?></span></td>
                         <td class="text-center"><span class="t1-readonly rem-val"><?= $t1_ct1r === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_ct1r)) ?></span></td>
-                        <td class="text-center"><span class="t1-readonly"><?= $t1_ct2 === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_ct2)) ?></span></td>
+                        <td class="text-center"><span class="t1-readonly" data-cell="t1_ct2"><?= $t1_ct2 === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_ct2)) ?></span></td>
                         <td class="text-center"><span class="t1-readonly rem-val"><?= $t1_ct2r === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_ct2r)) ?></span></td>
+                        <td class="text-center avg-col"><span class="computed-val" data-out="ct1ave">—</span></td>
 
                         <!-- ==== Chapter Test: CT3, Rem, CT4, Rem (Term 2 editable) ==== -->
                         <td class="text-center">
@@ -269,7 +278,7 @@ $term2Name = $term['name'] ?? 'Term 2';
                             <input type="text" inputmode="decimal" title="CT1 Remedial (<?= esc($term2Name) ?>)"
                                    name="ct1_remedial[<?= esc($studentId) ?>]"
                                    value="<?= esc(fieldValue($oldInput, 'ct1_remedial', $studentId, $studentScore['ct1_remedial'] ?? null)) ?>"
-                                   class="form-control form-control-sm even-rem <?= $readOnly ? 'bg-light text-muted' : '' ?>"
+                                   class="form-control form-control-sm even-score even-rem <?= $readOnly ? 'bg-light text-muted' : '' ?>"
                                    data-role="ct1_remedial" autocomplete="off" <?= $roAttr ?>>
                         </td>
                         <td class="text-center">
@@ -283,12 +292,13 @@ $term2Name = $term['name'] ?? 'Term 2';
                             <input type="text" inputmode="decimal" title="CT2 Remedial (<?= esc($term2Name) ?>)"
                                    name="ct2_remedial[<?= esc($studentId) ?>]"
                                    value="<?= esc(fieldValue($oldInput, 'ct2_remedial', $studentId, $studentScore['ct2_remedial'] ?? null)) ?>"
-                                   class="form-control form-control-sm even-rem <?= $readOnly ? 'bg-light text-muted' : '' ?>"
+                                   class="form-control form-control-sm even-score even-rem <?= $readOnly ? 'bg-light text-muted' : '' ?>"
                                    data-role="ct2_remedial" autocomplete="off" <?= $roAttr ?>>
                         </td>
+                        <td class="text-center avg-col"><span class="computed-val" data-out="ct2ave">—</span></td>
 
-                        <!-- ==== Individual Project: T1 read-only | T2 editable ==== -->
-                        <td class="text-center"><span class="t1-readonly"><?= $t1_indiv === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_indiv)) ?></span></td>
+                        <!-- ==== Individual Project: T1 read-only | T2 editable | Ave ==== -->
+                        <td class="text-center"><span class="t1-readonly" data-cell="t1_indiv"><?= $t1_indiv === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_indiv)) ?></span></td>
                         <td class="text-center">
                             <input type="text" inputmode="decimal"
                                    name="individual_project[<?= esc($studentId) ?>]"
@@ -296,9 +306,10 @@ $term2Name = $term['name'] ?? 'Term 2';
                                    class="form-control form-control-sm even-score <?= $readOnly ? 'bg-light text-muted' : '' ?>"
                                    data-role="individual_project" autocomplete="off" <?= $roAttr ?>>
                         </td>
+                        <td class="text-center avg-col"><span class="computed-val" data-out="indivave">—</span></td>
 
-                        <!-- ==== Group Project: T1 read-only | T2 editable ==== -->
-                        <td class="text-center"><span class="t1-readonly"><?= $t1_group === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_group)) ?></span></td>
+                        <!-- ==== Group Project: T1 read-only | T2 editable | Ave ==== -->
+                        <td class="text-center"><span class="t1-readonly" data-cell="t1_group"><?= $t1_group === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_group)) ?></span></td>
                         <td class="text-center">
                             <input type="text" inputmode="decimal"
                                    name="group_project[<?= esc($studentId) ?>]"
@@ -306,6 +317,7 @@ $term2Name = $term['name'] ?? 'Term 2';
                                    class="form-control form-control-sm even-score <?= $readOnly ? 'bg-light text-muted' : '' ?>"
                                    data-role="group_project" autocomplete="off" <?= $roAttr ?>>
                         </td>
+                        <td class="text-center avg-col"><span class="computed-val" data-out="groupave">—</span></td>
 
                         <!-- ==== Report Score & Grade ==== -->
                         <td class="text-center report-col"><span class="val-cell" data-out="report">—</span></td>
@@ -314,7 +326,7 @@ $term2Name = $term['name'] ?? 'Term 2';
                 <?php endforeach; ?>
             <?php else: ?>
                 <tr>
-                    <td colspan="16" class="text-center py-5 text-muted">
+                    <td colspan="20" class="text-center py-5 text-muted">
                         <i class="bi bi-inbox fs-3 d-block mb-2"></i>
                         No students found in this class.
                     </td>
@@ -355,6 +367,20 @@ $term2Name = $term['name'] ?? 'Term 2';
     const kkm = parseFloat(table.getAttribute('data-kkm')) || <?= (float) $kkm ?>;
 
     function num(v) { return (v === '' || v === null || v === undefined || isNaN(parseFloat(v))) ? null : parseFloat(v); }
+
+    // Clamp a raw input value to its allowed range. Remedial fields max 75,
+    // all other score fields max 100 (all min 0).
+    function clampValue(el, raw) {
+        if (raw === '' || raw === null || raw === undefined) return raw;
+        const cleaned = String(raw).trim().replace(',', '.');
+        if (cleaned === '' || cleaned === '-' || isNaN(parseFloat(cleaned))) return cleaned;
+        const isRem = el.classList.contains('even-rem');
+        const max = isRem ? Math.min(kkm, 75) : 100;
+        let v = parseFloat(cleaned);
+        if (v < 0) v = 0;
+        if (v > max) v = max;
+        return String(v);
+    }
     function avg(arr) {
         const v = arr.filter(x => x !== null);
         if (!v.length) return null;
@@ -369,9 +395,7 @@ $term2Name = $term['name'] ?? 'Term 2';
         return 'D';
     }
     function gradeClass(g) {
-        if (g === 'A' || g === 'B') return 'grade-ok';
-        if (g === 'C') return 'grade-mid';
-        return 'grade-low';
+        return { A: 'grade-a', B: 'grade-b', C: 'grade-c', D: 'grade-d' }[g] || 'grade-d';
     }
 
     function valByRole(row, role) {
@@ -397,14 +421,25 @@ $term2Name = $term['name'] ?? 'Term 2';
         const indiv2 = num(valByRole(row, 'individual_project'));
         const group2 = num(valByRole(row, 'group_project'));
 
-        const ctAvg    = avg([t1ct1, t1ct2, ct3, ct4]);
+        const ct1Ave   = avg([t1ct1, t1ct2]);
+        const ct2Ave   = avg([ct3, ct4]);
         const indivAvg = avg([t1indiv, indiv2]);
         const groupAvg = avg([t1group, group2]);
-        const report   = avg([ctAvg, indivAvg, groupAvg]);
+        // Report = average of all the category averages (CT T1, CT T2, Indiv, Group)
+        const report   = avg([ct1Ave, ct2Ave, indivAvg, groupAvg]);
         const g = grade(report);
 
         const out = row.querySelector('[data-out="report"]');
         if (out) out.textContent = (report === null ? '—' : (Math.round(report * 10) / 10));
+
+        const setOut = (key, val) => {
+            const el = row.querySelector('[data-out="' + key + '"]');
+            if (el) el.textContent = (val === null ? '—' : (Math.round(val * 10) / 10));
+        };
+        setOut('ct1ave', ct1Ave);
+        setOut('ct2ave', ct2Ave);
+        setOut('indivave', indivAvg);
+        setOut('groupave', groupAvg);
 
         const badge = row.querySelector('[data-out="grade"]');
         if (badge) {
@@ -438,9 +473,106 @@ $term2Name = $term['name'] ?? 'Term 2';
 
     // live: typing + recompute
     table.querySelectorAll('.even-score').forEach(function (el) {
+        // Hard max for this cell (remedial 75, others 100)
+        function cellMax() {
+            return el.classList.contains('even-rem') ? Math.min(kkm, 75) : 100;
+        }
+
+        // LIVE PREVENT: block a keystroke that would push the value over the max.
+        el.addEventListener('beforeinput', function (e) {
+            if (e.inputType && e.inputType.indexOf('insert') !== 0) return; // allow delete etc.
+            const data = e.data;
+            if (data === null || data === undefined) return; // paste handled separately
+            const start = el.selectionStart, end = el.selectionEnd;
+            const next = el.value.slice(0, start) + data + el.value.slice(end);
+            const cleaned = next.replace(',', '.').trim();
+            if (cleaned === '' || cleaned === '-' || cleaned === '.') return;
+            const v = parseFloat(cleaned);
+            if (!isNaN(v) && (v > cellMax() || v < 0)) {
+                e.preventDefault();
+            }
+        });
+
+        // Clamp as a safety net (paste, IME, spinner) — snaps to max immediately.
         el.addEventListener('input', function () {
+            const clamped = clampValue(el, el.value);
+            if (clamped !== el.value) el.value = clamped;
             paintKkm(el, el.value);
             recomputeRow(el.closest('tr'));
+        });
+
+        // Also clamp on blur for any lingering state.
+        el.addEventListener('blur', function () {
+            const clamped = clampValue(el, el.value);
+            if (clamped !== el.value) {
+                el.value = clamped;
+                paintKkm(el, el.value);
+                recomputeRow(el.closest('tr'));
+            }
+        });
+
+        // ---- Paste from Excel (tab-separated grid) ----
+        el.addEventListener('paste', function (e) {
+            const cd = e.clipboardData || window.clipboardData;
+            const text = cd ? cd.getData('text') : '';
+            if (!text) return;
+
+            // Roles in on-screen column order (editable Term 2 columns)
+            const roles = ['ct1', 'ct1_remedial', 'ct2', 'ct2_remedial', 'individual_project', 'group_project'];
+            const startRole = el.getAttribute('data-role');
+            const startCol  = roles.indexOf(startRole);
+            if (startCol === -1) return; // not an editable score cell
+
+            e.preventDefault();
+
+            // If religion filter is active, warn (paste skips hidden rows incorrectly).
+            if (filter && (filter.value || '') !== '') {
+                const proceed = confirm(
+                    'Filter Religion sedang aktif ("' +
+                    filter.options[filter.selectedIndex].text +
+                    '"). Paste akan melompati baris tersembunyi dan bisa salah menempatkan nilai.\n\n' +
+                    'Reset filter dan lanjutkan paste?'
+                );
+                if (!proceed) return;
+                filter.value = '';
+                filter.dispatchEvent(new Event('change'));
+            }
+
+            let rows = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+            if (rows.length && rows[rows.length - 1] === '') rows.pop();
+
+            const firstCols = rows[0] ? rows[0].split('\t').length : 0;
+            if (firstCols > (roles.length - startCol)) {
+                const proceed = confirm(
+                    'Data yang di-paste punya ' + firstCols +
+                    ' kolom, tapi hanya ' + (roles.length - startCol) +
+                    ' kolom nilai tersedia mulai dari sel ini.\n\n' +
+                    'Kolom berlebih akan diabaikan. Lanjutkan?'
+                );
+                if (!proceed) return;
+            }
+
+            // visible student rows in DOM order, starting from the pasted row
+            const allRows = Array.prototype.slice.call(table.querySelectorAll('.student-row'));
+            const visibleRows = allRows.filter(function (r) { return r.style.display !== 'none'; });
+            let rowPtr = visibleRows.indexOf(el.closest('tr'));
+            if (rowPtr === -1) rowPtr = 0;
+
+            rows.forEach(function (line) {
+                const rowEl = visibleRows[rowPtr];
+                if (!rowEl) return;
+                const cols = line.split('\t');
+                cols.forEach(function (val, ci) {
+                    const role = roles[startCol + ci];
+                    if (!role) return;
+                    const target = rowEl.querySelector('[data-role="' + role + '"]');
+                    if (!target || target.hasAttribute('readonly')) return;
+                    target.value = clampValue(target, val.trim());
+                    paintKkm(target, target.value);
+                });
+                recomputeRow(rowEl);
+                rowPtr++;
+            });
         });
     });
 
@@ -457,6 +589,49 @@ $term2Name = $term['name'] ?? 'Term 2';
             });
             const cnt = document.getElementById('studentCount');
             if (cnt) cnt.textContent = visible;
+        });
+    }
+
+    // ---- BLOCK SUBMIT if any value is out of range ----
+    const form = document.getElementById('gradebookForm');
+    if (form) {
+        form.addEventListener('submit', function (e) {
+            const problems = [];
+            let firstBad = null;
+
+            table.querySelectorAll('.even-score').forEach(function (el) {
+                const raw = (el.value || '').trim();
+                if (raw === '' || raw === '-' || raw === '.') return;
+
+                const isRem = el.classList.contains('even-rem');
+                const max = isRem ? Math.min(kkm, 75) : 100;
+                const cleaned = raw.replace(',', '.');
+                const v = parseFloat(cleaned);
+
+                if (isNaN(v)) {
+                    problems.push('Nilai tidak valid: "' + raw + '"');
+                    if (!firstBad) firstBad = el;
+                    return;
+                }
+                if (v < 0 || v > max) {
+                    // auto-correct so the user isn't stuck; flag it
+                    const fixed = v < 0 ? 0 : max;
+                    el.value = String(fixed);
+                    paintKkm(el, el.value);
+                    recomputeRow(el.closest('tr'));
+                    problems.push('Nilai "' + raw + '" melebihi batas ' + max + ', dikoreksi ke ' + fixed + '.');
+                }
+            });
+
+            if (problems.length) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                if (firstBad) { firstBad.focus(); firstBad.select(); }
+                alert('Sebagian nilai di luar batas:\n\n' + problems.slice(0, 8).join('\n')
+                    + (problems.length > 8 ? '\n...' : '')
+                    + '\n\nNilai sudah dikoreksi otomatis. Klik Save lagi untuk menyimpan.');
+                return false;
+            }
         });
     }
 })();

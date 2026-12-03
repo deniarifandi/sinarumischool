@@ -847,12 +847,22 @@ class GradebookController extends BaseController
         }
 
         // 2. Semua valid -> simpan
+        $remFields = ['ct1_remedial', 'ct2_remedial'];
         $data = [];
         foreach ($studentIds as $studentId) {
             $row = ['gradebook_id' => $gradebook['id'], 'student_id' => $studentId];
             foreach ($fields as $f) {
                 $raw = trim($posted[$f][$studentId] ?? '');
-                $row[$f] = ($raw === '' || $raw === '-') ? null : str_replace(',', '.', $raw);
+                if ($raw === '' || $raw === '-') {
+                    $row[$f] = null;
+                    continue;
+                }
+                $val = (float) str_replace(',', '.', $raw);
+                // Remedial fields are capped at KKM (75); all other scores at 100.
+                $max = in_array($f, $remFields, true) ? min((float) ($subject['kkm'] ?? 75), 75) : 100;
+                if ($val < 0) $val = 0;
+                if ($val > $max) $val = $max;
+                $row[$f] = $val;
             }
             $data[] = $row;
         }
