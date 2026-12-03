@@ -92,8 +92,10 @@ $term2Name = $term['name'] ?? 'Term 2';
     font-size: 0.8rem;
     box-shadow: inset 0 -1px 0 #aeb8c2;
 }
-/* Sticky header as one unit (per-row top offsets caused a visible gap) */
-.even-ct-table thead { position: sticky; top: 0; z-index: 5; background: #edf1f5; }
+/* Sticky header as one unit (per-row top offsets caused a visible gap).
+   z-index MUST stay above the body's sticky name cells (6) or student names
+   paint over the header and the "Student" title looks like it scrolls away. */
+.even-ct-table thead { position: sticky; top: 0; z-index: 10; background: #edf1f5; }
 .even-ct-table .grp { font-weight: 700; }
 .even-ct-table .grp-ct { background: #fde2e2 !important; color: #9f1239; }
 .even-ct-table .sub { font-weight: 600; color: #4b5563; font-size: 0.76rem; }

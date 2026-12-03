@@ -302,7 +302,8 @@ $attendanceRate = ($lifetimeAttendance && (int) ($lifetimeAttendance['total_meet
                     <div class="sd-term-head">
                         <div class="sd-term-title">
                             <i class="bi bi-bookmark-star-fill" style="color:#4f46e5;"></i>
-                            <?= esc($term['term_name']) ?> <span class="text-muted fw-semibold">·</span> <?= esc($term['semester_name']) ?>
+                            <?php $termLabel = ($term['term_number'] ?? null) !== null ? (int) $term['term_number'] : $term['term_name']; ?>
+                            Term : <?= esc($termLabel) ?> <span class="text-muted fw-semibold">·</span> <?= esc($term['semester_name']) ?>
                             <span class="badge-ay">(<?= esc($term['academic_year_name']) ?>)</span>
                         </div>
                         <div class="sd-term-meta">
