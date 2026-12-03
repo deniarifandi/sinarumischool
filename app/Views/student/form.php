@@ -32,6 +32,7 @@ $selectClass = "form-select form-select-sm bg-white text-dark border-secondary";
         <?= csrf_field() ?>
         <input type="hidden" name="division_id" value="<?= esc($divisionId) ?>">
         <input type="hidden" name="return_class" value="<?= esc($returnClassId ?? '') ?>">
+        <input type="hidden" name="return_to" value="<?= esc($returnTo ?? '') ?>">
 
         <!-- Navigasi Tab Visual -->
         <ul class="nav nav-pills custom-pills mb-4 gap-2 justify-content-center justify-content-md-start" id="studentFormTabs" role="tablist">

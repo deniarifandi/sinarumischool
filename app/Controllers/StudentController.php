@@ -158,6 +158,7 @@ class StudentController extends BaseController
         $student = $this->studentModel->find($id);
         $divisionId = $this->request->getGet('division');
         $returnClassId = $this->request->getGet('class');
+        $returnTo = $this->request->getGet('return'); // e.g. 'dashboard'
 
         if (!$student) {
             return redirect()->to('student')->with('error', 'Student not found');
@@ -172,6 +173,7 @@ class StudentController extends BaseController
             'divisionId'  => $divisionId,
             'classes' => $classes,
             'returnClassId' => $returnClassId,
+            'returnTo' => $returnTo,
         ]);
     }
 
@@ -239,6 +241,14 @@ class StudentController extends BaseController
             $this->studentModel->update($id, $data);
         } else {
             $this->studentModel->insert($data);
+        }
+
+        $returnTo = $this->request->getPost('return_to');
+
+        // Return to the student dashboard when editing was launched from there.
+        if ($returnTo === 'dashboard' && $id) {
+            return redirect()->to('student/dashboard/' . (int) $id)
+                ->with('success', 'Saved');
         }
 
         $returnUrl = 'student?division=' . $data['division_id'];
