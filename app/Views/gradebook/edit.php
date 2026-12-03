@@ -120,6 +120,11 @@ $this->setData([
     'objectives'         => $objectives,
     'objectiveScores'    => $objectiveScores,
     'outcomes'           => $outcomes ?? [],
+
+    // Even-term (Term 2/4) comparison layout
+    'isEvenTerm'         => $isEvenTerm ?? false,
+    'pairedTerm'         => $pairedTerm ?? null,
+    'pairedScores'       => $pairedScores ?? [],
 ]);
 ?>
 
@@ -139,7 +144,7 @@ $this->setData([
 
         <div class="tab-pane fade show active" id="tab-ct" role="tabpanel" aria-labelledby="tab-ct-tab">
 
-            <?= $this->include('gradebook/_tab_ct') ?>
+            <?= $this->include(!empty($isEvenTerm) && $pairedTerm ? 'gradebook/_tab_ct_even' : 'gradebook/_tab_ct') ?>
 
         </div><!-- /.tab-ct -->
 

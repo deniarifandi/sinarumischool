@@ -369,6 +369,40 @@ class GradebookController extends BaseController
     }
 
     // ============================================================
+    // 8b. EVEN-TERM (Term 2/4) — also load the PAIRED odd term scores
+    // ============================================================
+    // For the second term of a semester (Term 2 or 4) the CT tab shows a
+    // comparison layout: Term 1 values (read-only) + Term 2 values (editable)
+    // + averages + a final report score/grade. The paired term is the odd
+    // term in the SAME semester (number-1).
+    $isEvenTerm   = in_array((int) ($term['number'] ?? 0), [2, 4], true);
+    $pairedTerm   = null;
+    $pairedScores = [];
+
+    if ($isEvenTerm) {
+        $pairedTerm = $this->termModel
+            ->where('semester_id', $semesterId)
+            ->where('number', (int) $term['number'] - 1)
+            ->first();
+
+        if ($pairedTerm) {
+            $pairedGradebook = $this->gradebookModel
+                ->where('term_id', $pairedTerm['id'])
+                ->where('class_id', $classId)
+                ->where('subject_id', $subjectId)
+                ->first();
+
+            if ($pairedGradebook) {
+                foreach ($this->gradebookScoreModel
+                             ->where('gradebook_id', $pairedGradebook['id'])
+                             ->findAll() as $prow) {
+                    $pairedScores[$prow['student_id']] = $prow;
+                }
+            }
+        }
+    }
+
+    // ============================================================
     // 9. DETECT RELIGION SUBJECT
     // ============================================================
     //
@@ -522,6 +556,11 @@ class GradebookController extends BaseController
 
             // Important for the view
             'religionSubject' => $religionSubject,
+
+            // Even-term (Term 2/4) comparison layout
+            'isEvenTerm'      => $isEvenTerm,
+            'pairedTerm'      => $pairedTerm,
+            'pairedScores'    => $pairedScores,
         ]);
     }
 
