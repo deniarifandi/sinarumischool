@@ -168,6 +168,7 @@ $attendanceRate = ($lifetimeAttendance && (int) ($lifetimeAttendance['total_meet
     .sd-subject-cell { font-weight: 600; color: #1e293b; padding-left: 1.25rem !important; }
     .sd-null { color: #cbd5e1; font-weight: 500; }
     .sd-val { font-weight: 700; color: #0f172a; }
+    .sd-val.sd-low { color: #dc2626 !important; }
     .sd-avg-col { background: #fffbeb !important; }
     .sd-avg-col td { color: #b45309; font-weight: 800; }
 
@@ -351,10 +352,11 @@ $attendanceRate = ($lifetimeAttendance && (int) ($lifetimeAttendance['total_meet
                                             $cols = ['ct1', 'ct1_remedial', 'ct2', 'ct2_remedial', 'ct3', 'ct3_remedial', 'individual_project', 'group_project'];
                                             foreach ($cols as $col):
                                                 $val = $row[$col] ?? null;
+                                                $isLow = is_numeric($val) && (float) $val < 75;
                                         ?>
                                             <td class="text-center">
                                                 <?php if ($val !== null && $val !== '' && $val !== '-'): ?>
-                                                    <span class="sd-val"><?= esc($val) ?></span>
+                                                    <span class="sd-val<?= $isLow ? ' sd-low' : '' ?>"><?= esc($val) ?></span>
                                                 <?php else: ?>
                                                     <span class="sd-null">–</span>
                                                 <?php endif; ?>
