@@ -9,7 +9,7 @@ class GradebookScoreModel extends Model
     protected $table = 'gradebook_scores';
     protected $allowedFields = [
         'gradebook_id', 'student_id', 'ct1', 'ct1_remedial',
-        'ct2', 'ct2_remedial', 'individual_project', 'group_project'
+        'ct2', 'ct2_remedial', 'ct3', 'ct3_remedial', 'individual_project', 'group_project'
     ];
 
     public function upsertBatch(array $data)
@@ -141,6 +141,8 @@ class GradebookScoreModel extends Model
                         'ct1_remedial'      => $sc['ct1_remedial'] ?? null,
                         'ct2'               => $sc['ct2'] ?? null,
                         'ct2_remedial'      => $sc['ct2_remedial'] ?? null,
+                        'ct3'               => $sc['ct3'] ?? null,
+                        'ct3_remedial'      => $sc['ct3_remedial'] ?? null,
                         'individual_project'=> $sc['individual_project'] ?? null,
                         'group_project'     => $sc['group_project'] ?? null,
                         'term_id'           => $tid,

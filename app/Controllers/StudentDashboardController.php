@@ -93,10 +93,11 @@ public function dashboard($studentId)
 
             $effectiveCt1 = $this->resolveScore($s['ct1'], $s['ct1_remedial']);
             $effectiveCt2 = $this->resolveScore($s['ct2'], $s['ct2_remedial']);
+            $effectiveCt3 = $this->resolveScore($s['ct3'] ?? null, $s['ct3_remedial'] ?? null);
 
             $rowScores = []; // Array sementara untuk menghitung rata-rata per mata pelajaran
 
-            foreach ([$effectiveCt1, $effectiveCt2] as $val) {
+            foreach ([$effectiveCt1, $effectiveCt2, $effectiveCt3] as $val) {
                 if ($val !== null) {
                     $termScores[] = $val;
                     $allScores[]  = $val;
@@ -309,7 +310,8 @@ public function dashboard($studentId)
             $rowScores = [];
 
             foreach ([$this->resolveScore($s['ct1'], $s['ct1_remedial']),
-                      $this->resolveScore($s['ct2'], $s['ct2_remedial'])] as $val) {
+                      $this->resolveScore($s['ct2'], $s['ct2_remedial']),
+                      $this->resolveScore($s['ct3'] ?? null, $s['ct3_remedial'] ?? null)] as $val) {
                 if ($val !== null) {
                     $rowScores[] = $val;
                     $termScores[] = $val;
@@ -502,8 +504,9 @@ public function dashboard($studentId)
 
             $effectiveCt1 = $this->resolveScore($s['ct1'], $s['ct1_remedial']);
             $effectiveCt2 = $this->resolveScore($s['ct2'], $s['ct2_remedial']);
+            $effectiveCt3 = $this->resolveScore($s['ct3'] ?? null, $s['ct3_remedial'] ?? null);
 
-            foreach ([$effectiveCt1, $effectiveCt2] as $val) {
+            foreach ([$effectiveCt1, $effectiveCt2, $effectiveCt3] as $val) {
                 if ($val !== null) {
                     $termScores[] = $val;
                     $allScores[]  = $val;

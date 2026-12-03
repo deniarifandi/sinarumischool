@@ -335,6 +335,8 @@ $attendanceRate = ($lifetimeAttendance && (int) ($lifetimeAttendance['total_meet
                                     <th class="text-center">CT1 Rem.</th>
                                     <th class="text-center">CT2</th>
                                     <th class="text-center">CT2 Rem.</th>
+                                    <th class="text-center">CT3</th>
+                                    <th class="text-center">CT3 Rem.</th>
                                     <th class="text-center">Indv. Proj.</th>
                                     <th class="text-center">Group Proj.</th>
                                     <th class="text-center sd-avg-col">Avg</th>
@@ -345,7 +347,7 @@ $attendanceRate = ($lifetimeAttendance && (int) ($lifetimeAttendance['total_meet
                                     <tr>
                                         <td class="sd-subject-cell"><?= esc($row['subject_name']) ?></td>
                                         <?php
-                                            $cols = ['ct1', 'ct1_remedial', 'ct2', 'ct2_remedial', 'individual_project', 'group_project'];
+                                            $cols = ['ct1', 'ct1_remedial', 'ct2', 'ct2_remedial', 'ct3', 'ct3_remedial', 'individual_project', 'group_project'];
                                             foreach ($cols as $col):
                                                 $val = $row[$col] ?? null;
                                         ?>

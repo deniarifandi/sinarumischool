@@ -79,7 +79,7 @@ $term2Name = $term['name'] ?? 'Term 2';
    A fixed large min-width guarantees the table exceeds the container so columns stay wide. */
 .gradebook-screen #gradebookTable.even-ct-table {
     width: max-content !important;
-    min-width: 1900px !important;
+    min-width: 2100px !important;
     table-layout: auto !important;
 }
 .even-ct-table td, .even-ct-table th {
@@ -95,13 +95,31 @@ $term2Name = $term['name'] ?? 'Term 2';
 /* Sticky header as one unit (per-row top offsets caused a visible gap) */
 .even-ct-table thead { position: sticky; top: 0; z-index: 5; background: #edf1f5; }
 .even-ct-table .grp { font-weight: 700; }
-.even-ct-table .grp-ct { background: #e3ebf3 !important; }
+.even-ct-table .grp-ct { background: #fde2e2 !important; color: #9f1239; }
 .even-ct-table .sub { font-weight: 600; color: #4b5563; font-size: 0.76rem; }
 .even-ct-table .sub .tag { color: #94a3b8; font-weight: 500; font-size: 0.7rem; }
 .even-ct-table .rem-h { color: #94a3b8; font-weight: 500; font-style: italic; }
 .even-ct-table .term-tier { font-weight: 700; font-size: 0.74rem; letter-spacing: .02em; }
 .even-ct-table .term-t1 { background: #eef3f8 !important; color: #475569; }
 .even-ct-table .term-t2 { background: #e6f0fb !important; color: #1d4ed8; }
+
+/* Individual Project group — light blue tint so it reads apart from Chapter Test */
+.even-ct-table thead th.grp-indiv { background: #dbeafe !important; color: #1e40af; }
+.even-ct-table thead th.indiv-h { background: #eaf2fe !important; color: #1e40af; }
+.even-ct-table td.indiv-col { background: #eff6ff !important; }
+/* Group Project group — slight yellow tint; its Ave column stays green */
+.even-ct-table thead th.grp-group { background: #fef3c7 !important; color: #92400e; }
+.even-ct-table thead th.group-h { background: #fffaeb !important; color: #92400e; }
+.even-ct-table td.group-col { background: #fffdf0 !important; }
+.even-ct-table td.group-col.avg-col { background: #ecfdf5 !important; }
+.even-ct-table td.group-col input.even-score { background: #ffffff; }
+/* Chapter Test group — slight red tint; its Ave columns stay green */
+.even-ct-table thead th.ct-h { background: #fee9e9 !important; color: #9f1239; }
+.even-ct-table td.ct-col { background: #fff5f5 !important; }
+.even-ct-table td.ct-col.avg-col { background: #ecfdf5 !important; }
+.even-ct-table td.ct-col input.even-score { background: #ffffff; }
+.even-ct-table td.indiv-col.avg-col { background: #ecfdf5 !important; }
+.even-ct-table td.indiv-col input.even-score { background: #ffffff; }
 
 .even-ct-table input.even-score {
     width: 84px; padding: 5px 6px; text-align: center;
@@ -136,7 +154,16 @@ $term2Name = $term['name'] ?? 'Term 2';
     position: sticky; left: 0; z-index: 6; background: #fff;
     min-width: 170px; max-width: 170px; overflow: hidden; text-overflow: ellipsis;
 }
-.even-ct-table thead .student-name-cell { z-index: 16; }
+/* The Student header cell is sticky left for horizontal pinning, but with only
+   `left` set its vertical position followed the header rows and scrolled away
+   while the sticky <thead> stayed put. Pin it on both axes so the title never
+   slides up when scrolling down. */
+.even-ct-table thead .student-name-cell {
+    position: sticky;
+    left: 0;
+    top: 0;
+    z-index: 16;
+}
 .even-ct-table tbody tr:nth-child(even) td { background-color: #f8fafc; }
 .even-ct-table tbody tr:nth-child(even) .student-name-cell { background-color: #f8fafc; }
 </style>
@@ -181,32 +208,34 @@ $term2Name = $term['name'] ?? 'Term 2';
                 <tr>
                     <th rowspan="3" class="text-center" style="min-width:44px;">No</th>
                     <th rowspan="3" class="student-name-cell">Student</th>
-                    <th colspan="10" class="text-center grp grp-ct">Chapter Test</th>
-                    <th colspan="3" class="text-center grp">Individual Project</th>
-                    <th colspan="3" class="text-center grp">Group Project</th>
+                    <th colspan="12" class="text-center grp grp-ct">Chapter Test</th>
+                    <th colspan="3" class="text-center grp grp-indiv">Individual Project</th>
+                    <th colspan="3" class="text-center grp grp-group">Group Project</th>
                     <th rowspan="3" class="text-center report-col" style="min-width:96px; line-height:1.15;">Report<br>Score</th>
                     <th rowspan="3" class="text-center grade-col" style="min-width:70px;">Grade</th>
                 </tr>
                 <tr>
                     <th colspan="5" class="text-center term-tier term-t1">Term 1</th>
-                    <th colspan="5" class="text-center term-tier term-t2">Term 2</th>
-                    <th rowspan="2" class="text-center sub">T1</th>
-                    <th rowspan="2" class="text-center sub">T2</th>
-                    <th rowspan="2" class="text-center sub avg-col">Ave</th>
-                    <th rowspan="2" class="text-center sub">T1</th>
-                    <th rowspan="2" class="text-center sub">T2</th>
+                    <th colspan="7" class="text-center term-tier term-t2">Term 2</th>
+                    <th rowspan="2" class="text-center sub indiv-h">T1</th>
+                    <th rowspan="2" class="text-center sub indiv-h">T2</th>
+                    <th rowspan="2" class="text-center sub avg-col indiv-h">Ave</th>
+                    <th rowspan="2" class="text-center sub group-h">T1</th>
+                    <th rowspan="2" class="text-center sub group-h">T2</th>
                     <th rowspan="2" class="text-center sub avg-col">Ave</th>
                 </tr>
                 <tr>
-                    <th class="text-center sub">CT 1</th>
-                    <th class="text-center sub rem-h">Rem</th>
-                    <th class="text-center sub">CT 2</th>
-                    <th class="text-center sub rem-h">Rem</th>
+                    <th class="text-center sub ct-h">CT 1</th>
+                    <th class="text-center sub rem-h ct-h">Rem</th>
+                    <th class="text-center sub ct-h">CT 2</th>
+                    <th class="text-center sub rem-h ct-h">Rem</th>
                     <th class="text-center sub avg-col">Ave</th>
-                    <th class="text-center sub">CT 3</th>
-                    <th class="text-center sub rem-h">Rem</th>
-                    <th class="text-center sub">CT 4</th>
-                    <th class="text-center sub rem-h">Rem</th>
+                    <th class="text-center sub ct-h">CT 3</th>
+                    <th class="text-center sub rem-h ct-h">Rem</th>
+                    <th class="text-center sub ct-h">CT 4</th>
+                    <th class="text-center sub rem-h ct-h">Rem</th>
+                    <th class="text-center sub ct-h">CT 5</th>
+                    <th class="text-center sub rem-h ct-h">Rem</th>
                     <th class="text-center sub avg-col">Ave</th>
                 </tr>
             </thead>
@@ -260,64 +289,78 @@ $term2Name = $term['name'] ?? 'Term 2';
                         </td>
 
                         <!-- ==== Chapter Test: CT1, Rem, CT2, Rem (Term 1 raw) ==== -->
-                        <td class="text-center"><span class="t1-readonly" data-cell="t1_ct1"><?= $t1_ct1 === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_ct1)) ?></span></td>
-                        <td class="text-center"><span class="t1-readonly rem-val"><?= $t1_ct1r === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_ct1r)) ?></span></td>
-                        <td class="text-center"><span class="t1-readonly" data-cell="t1_ct2"><?= $t1_ct2 === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_ct2)) ?></span></td>
-                        <td class="text-center"><span class="t1-readonly rem-val"><?= $t1_ct2r === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_ct2r)) ?></span></td>
+                        <td class="text-center ct-col"><span class="t1-readonly" data-cell="t1_ct1"><?= $t1_ct1 === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_ct1)) ?></span></td>
+                        <td class="text-center ct-col"><span class="t1-readonly rem-val"><?= $t1_ct1r === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_ct1r)) ?></span></td>
+                        <td class="text-center ct-col"><span class="t1-readonly" data-cell="t1_ct2"><?= $t1_ct2 === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_ct2)) ?></span></td>
+                        <td class="text-center ct-col"><span class="t1-readonly rem-val"><?= $t1_ct2r === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_ct2r)) ?></span></td>
                         <td class="text-center avg-col"><span class="computed-val" data-out="ct1ave">—</span></td>
 
                         <!-- ==== Chapter Test: CT3, Rem, CT4, Rem (Term 2 editable) ==== -->
-                        <td class="text-center">
+                        <td class="text-center ct-col">
                             <input type="text" inputmode="decimal" title="CT 3 (<?= esc($term2Name) ?>)"
                                    name="ct1[<?= esc($studentId) ?>]"
                                    value="<?= esc(fieldValue($oldInput, 'ct1', $studentId, $studentScore['ct1'] ?? null)) ?>"
                                    class="form-control form-control-sm even-score <?= $readOnly ? 'bg-light text-muted' : '' ?>"
                                    data-role="ct1" autocomplete="off" <?= $roAttr ?>>
                         </td>
-                        <td class="text-center">
+                        <td class="text-center ct-col">
                             <input type="text" inputmode="decimal" title="CT1 Remedial (<?= esc($term2Name) ?>)"
                                    name="ct1_remedial[<?= esc($studentId) ?>]"
                                    value="<?= esc(fieldValue($oldInput, 'ct1_remedial', $studentId, $studentScore['ct1_remedial'] ?? null)) ?>"
                                    class="form-control form-control-sm even-score even-rem <?= $readOnly ? 'bg-light text-muted' : '' ?>"
                                    data-role="ct1_remedial" autocomplete="off" <?= $roAttr ?>>
                         </td>
-                        <td class="text-center">
+                        <td class="text-center ct-col">
                             <input type="text" inputmode="decimal" title="CT 4 (<?= esc($term2Name) ?>)"
                                    name="ct2[<?= esc($studentId) ?>]"
                                    value="<?= esc(fieldValue($oldInput, 'ct2', $studentId, $studentScore['ct2'] ?? null)) ?>"
                                    class="form-control form-control-sm even-score <?= $readOnly ? 'bg-light text-muted' : '' ?>"
                                    data-role="ct2" autocomplete="off" <?= $roAttr ?>>
                         </td>
-                        <td class="text-center">
+                        <td class="text-center ct-col">
                             <input type="text" inputmode="decimal" title="CT2 Remedial (<?= esc($term2Name) ?>)"
                                    name="ct2_remedial[<?= esc($studentId) ?>]"
                                    value="<?= esc(fieldValue($oldInput, 'ct2_remedial', $studentId, $studentScore['ct2_remedial'] ?? null)) ?>"
                                    class="form-control form-control-sm even-score even-rem <?= $readOnly ? 'bg-light text-muted' : '' ?>"
                                    data-role="ct2_remedial" autocomplete="off" <?= $roAttr ?>>
                         </td>
+                        <td class="text-center ct-col">
+                            <input type="text" inputmode="decimal" title="CT 5 (<?= esc($term2Name) ?>)"
+                                   name="ct3[<?= esc($studentId) ?>]"
+                                   value="<?= esc(fieldValue($oldInput, 'ct3', $studentId, $studentScore['ct3'] ?? null)) ?>"
+                                   class="form-control form-control-sm even-score <?= $readOnly ? 'bg-light text-muted' : '' ?>"
+                                   data-role="ct3" autocomplete="off" <?= $roAttr ?>>
+                        </td>
+                        <td class="text-center ct-col">
+                            <input type="text" inputmode="decimal" title="CT 5 Remedial (<?= esc($term2Name) ?>)"
+                                   name="ct3_remedial[<?= esc($studentId) ?>]"
+                                   value="<?= esc(fieldValue($oldInput, 'ct3_remedial', $studentId, $studentScore['ct3_remedial'] ?? null)) ?>"
+                                   class="form-control form-control-sm even-score even-rem <?= $readOnly ? 'bg-light text-muted' : '' ?>"
+                                   data-role="ct3_remedial" autocomplete="off" <?= $roAttr ?>>
+                        </td>
                         <td class="text-center avg-col"><span class="computed-val" data-out="ct2ave">—</span></td>
 
                         <!-- ==== Individual Project: T1 read-only | T2 editable | Ave ==== -->
-                        <td class="text-center"><span class="t1-readonly" data-cell="t1_indiv"><?= $t1_indiv === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_indiv)) ?></span></td>
-                        <td class="text-center">
+                        <td class="text-center indiv-col"><span class="t1-readonly" data-cell="t1_indiv"><?= $t1_indiv === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_indiv)) ?></span></td>
+                        <td class="text-center indiv-col">
                             <input type="text" inputmode="decimal"
                                    name="individual_project[<?= esc($studentId) ?>]"
                                    value="<?= esc(fieldValue($oldInput, 'individual_project', $studentId, $studentScore['individual_project'] ?? null)) ?>"
                                    class="form-control form-control-sm even-score <?= $readOnly ? 'bg-light text-muted' : '' ?>"
                                    data-role="individual_project" autocomplete="off" <?= $roAttr ?>>
                         </td>
-                        <td class="text-center avg-col"><span class="computed-val" data-out="indivave">—</span></td>
+                        <td class="text-center avg-col indiv-col"><span class="computed-val" data-out="indivave">—</span></td>
 
                         <!-- ==== Group Project: T1 read-only | T2 editable | Ave ==== -->
-                        <td class="text-center"><span class="t1-readonly" data-cell="t1_group"><?= $t1_group === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_group)) ?></span></td>
-                        <td class="text-center">
+                        <td class="text-center group-col"><span class="t1-readonly" data-cell="t1_group"><?= $t1_group === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_group)) ?></span></td>
+                        <td class="text-center group-col">
                             <input type="text" inputmode="decimal"
                                    name="group_project[<?= esc($studentId) ?>]"
                                    value="<?= esc(fieldValue($oldInput, 'group_project', $studentId, $studentScore['group_project'] ?? null)) ?>"
                                    class="form-control form-control-sm even-score <?= $readOnly ? 'bg-light text-muted' : '' ?>"
                                    data-role="group_project" autocomplete="off" <?= $roAttr ?>>
                         </td>
-                        <td class="text-center avg-col"><span class="computed-val" data-out="groupave">—</span></td>
+                        <td class="text-center avg-col group-col"><span class="computed-val" data-out="groupave">—</span></td>
 
                         <!-- ==== Report Score & Grade ==== -->
                         <td class="text-center report-col"><span class="val-cell" data-out="report">—</span></td>
@@ -326,7 +369,7 @@ $term2Name = $term['name'] ?? 'Term 2';
                 <?php endforeach; ?>
             <?php else: ?>
                 <tr>
-                    <td colspan="20" class="text-center py-5 text-muted">
+                    <td colspan="22" class="text-center py-5 text-muted">
                         <i class="bi bi-inbox fs-3 d-block mb-2"></i>
                         No students found in this class.
                     </td>
@@ -418,11 +461,12 @@ $term2Name = $term['name'] ?? 'Term 2';
 
         const ct3 = eff(valByRole(row, 'ct1'), valByRole(row, 'ct1_remedial'));
         const ct4 = eff(valByRole(row, 'ct2'), valByRole(row, 'ct2_remedial'));
+        const ct5 = eff(valByRole(row, 'ct3'), valByRole(row, 'ct3_remedial'));
         const indiv2 = num(valByRole(row, 'individual_project'));
         const group2 = num(valByRole(row, 'group_project'));
 
         const ct1Ave   = avg([t1ct1, t1ct2]);
-        const ct2Ave   = avg([ct3, ct4]);
+        const ct2Ave   = avg([ct3, ct4, ct5]);
         const indivAvg = avg([t1indiv, indiv2]);
         const groupAvg = avg([t1group, group2]);
         // Report = average of all the category averages (CT T1, CT T2, Indiv, Group)
@@ -518,7 +562,7 @@ $term2Name = $term['name'] ?? 'Term 2';
             if (!text) return;
 
             // Roles in on-screen column order (editable Term 2 columns)
-            const roles = ['ct1', 'ct1_remedial', 'ct2', 'ct2_remedial', 'individual_project', 'group_project'];
+            const roles = ['ct1', 'ct1_remedial', 'ct2', 'ct2_remedial', 'ct3', 'ct3_remedial', 'individual_project', 'group_project'];
             const startRole = el.getAttribute('data-role');
             const startCol  = roles.indexOf(startRole);
             if (startCol === -1) return; // not an editable score cell

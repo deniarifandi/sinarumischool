@@ -815,7 +815,7 @@ class GradebookController extends BaseController
             return redirect()->to($backUrl);
         }
 
-        $fields = ['ct1', 'ct1_remedial', 'ct2', 'ct2_remedial', 'individual_project', 'group_project'];
+        $fields = ['ct1', 'ct1_remedial', 'ct2', 'ct2_remedial', 'ct3', 'ct3_remedial', 'individual_project', 'group_project'];
 
         $posted = [];
         foreach ($fields as $f) {
@@ -847,7 +847,7 @@ class GradebookController extends BaseController
         }
 
         // 2. Semua valid -> simpan
-        $remFields = ['ct1_remedial', 'ct2_remedial'];
+        $remFields = ['ct1_remedial', 'ct2_remedial', 'ct3_remedial'];
         $data = [];
         foreach ($studentIds as $studentId) {
             $row = ['gradebook_id' => $gradebook['id'], 'student_id' => $studentId];

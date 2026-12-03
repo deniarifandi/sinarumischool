@@ -921,7 +921,7 @@ class ReportCardController extends BaseController
         $grpValues  = [];
 
         foreach ($rows as $row) {
-            foreach (['ct1', 'ct2'] as $cell) {
+            foreach (['ct1', 'ct2', 'ct3'] as $cell) {
                 $ct = $row[$cell] ?? null;
                 $remedial = $row[$cell . '_remedial'] ?? null;
 
