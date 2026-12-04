@@ -818,8 +818,14 @@ class ReportCardController extends BaseController
 
             $perStudentFinal = [];
 
+            // gradebook_id => term_id so CT can be averaged per term
+            $gbTermMap = [];
+            foreach ($subjectGradebooks as $subjectGradebook) {
+                $gbTermMap[(int) $subjectGradebook['id']] = (int) $subjectGradebook['term_id'];
+            }
+
             foreach ($rowsByStudent as $sid => $studentRows) {
-                $final = $this->computeFinalScore($studentRows);
+                $final = $this->computeFinalScore($studentRows, $gbTermMap);
                 if ($final === null) {
                     continue;
                 }
@@ -985,24 +991,32 @@ class ReportCardController extends BaseController
     }
 
     /**
-     * Final score for a student from their score rows across both terms.
+     * Final score for a student — MUST mirror the gradebook CT even-term tab
+     * (`_tab_ct_even.php` -> recomputeRow()).
      *
-     * - CT: per cell effective = max(ct, min(ct_remedial, 75)); average all
-     *   CT cells across both terms.
-     * - Individual project: average across both terms.
-     * - Group project: average across both terms.
-     * - Final = average of the available component averages.
+     * Rules:
+     * - CT: per cell effective = max(ct, min(ct_remedial, 75)) (KKM 75).
+     * - CT is averaged PER TERM first: each term's CT average is ONE component.
+     * - Individual project: average of its available values (one per term).
+     * - Group project: average of its available values (one per term).
+     * - Final = plain average of the available components — every component
+     *   carries the same weight, there is NO weighting.
      * Returns null when no usable score exists.
+     *
+     * @param array $rows       gradebook_scores rows (both terms)
+     * @param array $gbTermMap  gradebook_id => term_id (rows have no term_id)
      */
-    private function computeFinalScore(array $rows): ?float
+    private function computeFinalScore(array $rows, array $gbTermMap = []): ?float
     {
-        $ctCells    = [];
+        $ctByTerm   = [];   // term_id => list of effective CT values
         $indValues  = [];
         $grpValues  = [];
 
         foreach ($rows as $row) {
+            $termKey = $gbTermMap[(int) ($row['gradebook_id'] ?? 0)] ?? 0;
+
             foreach (['ct1', 'ct2', 'ct3'] as $cell) {
-                $ct = $row[$cell] ?? null;
+                $ct       = $row[$cell] ?? null;
                 $remedial = $row[$cell . '_remedial'] ?? null;
 
                 $effective = null;
@@ -1019,23 +1033,33 @@ class ReportCardController extends BaseController
                 }
 
                 if ($effective !== null) {
-                    $ctCells[] = $effective;
+                    $ctByTerm[$termKey][] = $effective;
                 }
             }
 
-            if (!empty($row['individual_project'])) {
+            if (isset($row['individual_project']) && $row['individual_project'] !== '' && $row['individual_project'] !== null) {
                 $indValues[] = (float) $row['individual_project'];
             }
-            if (!empty($row['group_project'])) {
+            if (isset($row['group_project']) && $row['group_project'] !== '' && $row['group_project'] !== null) {
                 $grpValues[] = (float) $row['group_project'];
             }
         }
 
-        $ctAvg  = $ctCells   ? array_sum($ctCells) / count($ctCells)   : null;
-        $indAvg = $indValues ? array_sum($indValues) / count($indValues) : null;
-        $grpAvg = $grpValues ? array_sum($grpValues) / count($grpValues) : null;
+        // one equally-weighted CT component per term
+        ksort($ctByTerm);
+        $components = [];
+        foreach ($ctByTerm as $ctCells) {
+            if ($ctCells) {
+                $components[] = array_sum($ctCells) / count($ctCells);
+            }
+        }
 
-        $components = array_filter([$ctAvg, $indAvg, $grpAvg], static fn ($v) => $v !== null);
+        if ($indValues) {
+            $components[] = array_sum($indValues) / count($indValues);
+        }
+        if ($grpValues) {
+            $components[] = array_sum($grpValues) / count($grpValues);
+        }
 
         if (!$components) {
             return null;
