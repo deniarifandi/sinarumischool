@@ -530,5 +530,102 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
 
     </div>
 
+<?php if (!empty($holisticSections)): ?>
+<!-- ========================================================= -->
+<!-- HOLISTIC PROGRESS REPORT (objective based) -->
+<!-- ========================================================= -->
+<div style="page-break-before: always;">
+    <br><br><br>
+
+    <table class="borderless" style="width:100%;">
+        <tr>
+            <td style="width:18%; vertical-align:middle; text-align:left; border:0;">
+                <img
+                    src="<?= base_url('logo mli.png') ?>"
+                    style="max-width:110px;"
+                    alt="Logo"
+                >
+            </td>
+            <td style="vertical-align:middle; text-align:left; border:0;">
+                <div style="font-size:20px; font-weight:bold; letter-spacing:1px;">
+                    MY LITTLE ISLAND PRIMARY SCHOOL
+                </div>
+                <div style="font-size:12px;">
+                    NSS &nbsp;:&nbsp; 102056105098 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; NPSN &nbsp;:&nbsp; 20540190
+                </div>
+                <div style="font-size:12px;">
+                    Jl. Raya Lembah Dieng No. 7 &nbsp;&nbsp;&nbsp; Telp. (0341) 571886
+                </div>
+                <div style="font-size:12px;">
+                    Email : mli_plus@yahoo.com
+                </div>
+                <div style="font-size:12px;">
+                    KECAMATAN SUKUN - MALANG
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <div style="border-bottom:3px solid #000; margin:8px 0 18px 0;"></div>
+
+    <h2 class="center">Holistic Progress Report</h2>
+
+    <table class="borderless" style="width:100%; margin-top:18px; margin-bottom:20px;">
+        <tr>
+            <td style="width:20%;">Student's Name</td>
+            <td style="width:50%;">: <?= esc($studentName) ?></td>
+            <td style="width:30%;"><?= esc($semesterLabel) ?> AY <?= esc($academicYearName) ?></td>
+        </tr>
+        <tr>
+            <td>Class</td>
+            <td>: <?= esc($className) ?></td>
+            <td>Term : <?= esc($term['number'] ?? '') ?></td>
+        </tr>
+    </table>
+
+    <?php foreach ($holisticSections as $section): ?>
+    <table class="main-table" style="width:100%; margin-top:5px; margin-bottom:20px; page-break-inside:avoid; break-inside:avoid;">
+        <thead>
+            <tr>
+                <th colspan="1" style="text-align:left;">SUBJECT</th>
+                <th colspan="4" style="text-align:center;">Formative Assessment</th>
+            </tr>
+            <tr>
+                <th colspan="5" style="text-align:left;"><?= esc(strtoupper($section['subject'])) ?></th>
+            </tr>
+            <tr>
+                <th style="text-align:left;">Learning Outcome</th>
+                <th style="width:8%;">A</th>
+                <th style="width:8%;">B</th>
+                <th style="width:8%;">C</th>
+                <th style="width:8%;">D</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <?php foreach ($section['objectives'] as $objective): ?>
+            <tr>
+                <td style="text-align:left;"><?= esc($objective['name']) ?></td>
+                <td class="center"><?= $objective['grade'] === 'A' ? '✓' : '' ?></td>
+                <td class="center"><?= $objective['grade'] === 'B' ? '✓' : '' ?></td>
+                <td class="center"><?= $objective['grade'] === 'C' ? '✓' : '' ?></td>
+                <td class="center"><?= $objective['grade'] === 'D' ? '✓' : '' ?></td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+
+        <tfoot>
+            <tr>
+                <td colspan="5" style="font-size:0.85em; padding:8px; background-color:#f9f9f9; text-align:left;">
+                    <strong>Formative Assessment Conversion Grades:</strong> &nbsp;
+                    A (91-100) &nbsp;|&nbsp; B (83-90) &nbsp;|&nbsp; C (75-82) &nbsp;|&nbsp; D (&lt;75)
+                </td>
+            </tr>
+        </tfoot>
+    </table>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>
+
 </body>
 </html>

@@ -889,6 +889,79 @@ class ReportCardController extends BaseController
             }
         }
 
+        // ---- objective-based HOLISTIC PROGRESS data (CURRENT term only) ----
+        $objectiveRows = (new \App\Models\ObjectiveModel())
+            ->select('objectives.id as objective_id, objectives.objective_name, outcomes.subject_id')
+            ->join('outcomes', 'outcomes.id = objectives.outcome_id')
+            ->where('objectives.term_id', (int) $term['id'])
+            ->where('outcomes.grade_id', (int) $class['grade'])
+            ->orderBy('objectives.id', 'ASC')
+            ->findAll();
+
+        $objectivesBySubject = [];
+        foreach ($objectiveRows as $objectiveRow) {
+            $objectivesBySubject[$objectiveRow['subject_id']][] = $objectiveRow;
+        }
+
+        // this student's objective scores in THIS (even) term
+        $objectiveScoreMap = [];   // [subject_id][objective_id] => score
+        $termGradebooks = array_values(array_filter(
+            $gradebooks,
+            static fn (array $gb): bool => (int) $gb['term_id'] === (int) $term['id']
+        ));
+
+        if ($termGradebooks && $objectivesBySubject) {
+            $gbSubjects = [];
+            foreach ($termGradebooks as $gb) {
+                $gbSubjects[(int) $gb['id']] = (int) $gb['subject_id'];
+            }
+
+            $objectiveScoreRows = (new \App\Models\GradebookObjectiveScoreModel())
+                ->whereIn('gradebook_id', array_keys($gbSubjects))
+                ->where('student_id', (int) $student['id'])
+                ->findAll();
+
+            foreach ($objectiveScoreRows as $objectiveScoreRow) {
+                $objSubjectId = $gbSubjects[(int) $objectiveScoreRow['gradebook_id']] ?? null;
+                if ($objSubjectId !== null) {
+                    $objectiveScoreMap[$objSubjectId][$objectiveScoreRow['objective_id']] = $objectiveScoreRow['score'];
+                }
+            }
+        }
+
+        $holisticSections = [];
+
+        foreach ($subjects as $subject) {
+            $holisticSubjectName = trim($subject['subject_name'] ?? '');
+
+            if (preg_match('/^Religion\s*:\s*(.+)$/i', $holisticSubjectName, $holisticReligionMatch)) {
+                $holisticSubjectReligion = $religionMap[strtolower(trim($holisticReligionMatch[1]))] ?? null;
+                if (!$studentReligion || $holisticSubjectReligion !== $studentReligion) {
+                    continue;
+                }
+            }
+
+            $objList = $objectivesBySubject[$subject['id']] ?? [];
+            if (!$objList) {
+                continue;
+            }
+
+            $holisticItems = [];
+            foreach ($objList as $obj) {
+                $objScore = $objectiveScoreMap[$subject['id']][$obj['objective_id']] ?? null;
+
+                $holisticItems[] = [
+                    'name'  => $obj['objective_name'] ?? '-',
+                    'grade' => is_numeric($objScore) ? $this->letterGrade((float) $objScore) : null,
+                ];
+            }
+
+            $holisticSections[] = [
+                'subject'    => $holisticSubjectName,
+                'objectives' => $holisticItems,
+            ];
+        }
+
         return view('report_card/even_term', [
             'student'      => $student,
             'class'        => $class,
@@ -901,6 +974,7 @@ class ReportCardController extends BaseController
             'teacherNote'  => $teacherNote,
             'teacherNoteEn'=> $teacherNoteEn,
             'teacher'      => $teacher,
+            'holisticSections' => $holisticSections,
         ]);
     }
 
