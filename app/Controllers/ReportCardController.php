@@ -962,6 +962,11 @@ class ReportCardController extends BaseController
             ];
         }
 
+        // ---- report date configured on /academic-year/{id} (terms.report_date) ----
+        $reportDate = !empty($term['report_date'])
+            ? date('j F Y', strtotime($term['report_date']))
+            : date('j F Y');
+
         return view('report_card/even_term', [
             'student'      => $student,
             'class'        => $class,
@@ -975,6 +980,7 @@ class ReportCardController extends BaseController
             'teacherNoteEn'=> $teacherNoteEn,
             'teacher'      => $teacher,
             'holisticSections' => $holisticSections,
+            'reportDate'   => $reportDate,
         ]);
     }
 

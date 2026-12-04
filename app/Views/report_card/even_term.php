@@ -492,9 +492,17 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
         </table>
 
         <?php
-        $d = (int) date('d');
-        $m = (int) date('m');
-        $y = date('Y');
+        // Report date = terms.report_date (set on /academic-year/{id}); fallback: today
+        if (!empty($term['report_date'])) {
+            $rdTime = strtotime($term['report_date']);
+            $d = (int) date('j', $rdTime);
+            $m = (int) date('n', $rdTime);
+            $y = date('Y', $rdTime);
+        } else {
+            $d = (int) date('d');
+            $m = (int) date('m');
+            $y = date('Y');
+        }
         $idMonths = ['', 'Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
         $fulldate = $d . ' ' . ($idMonths[$m] ?? '') . ' ' . $y;
         $teacherName = $teacher['name'] ?? '';
