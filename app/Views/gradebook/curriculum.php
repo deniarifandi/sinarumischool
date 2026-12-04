@@ -117,6 +117,24 @@
 
 
             // =====================================================
+            // CT3 COLUMNS (only when this subject actually has ct3)
+            // =====================================================
+
+            $hasCt3 = false;
+
+            foreach ($scores as $scoreRow) {
+                if (
+                    isset($scoreRow['ct3']) &&
+                    $scoreRow['ct3'] !== null &&
+                    $scoreRow['ct3'] !== ''
+                ) {
+                    $hasCt3 = true;
+                    break;
+                }
+            }
+
+
+            // =====================================================
             // RELIGION MAPPING
             // =====================================================
 
@@ -230,6 +248,14 @@
                                     Chapter Test 2
                                 </th>
 
+                                <?php if ($hasCt3): ?>
+
+                                <th colspan="2" class="text-center">
+                                    Chapter Test 3
+                                </th>
+
+                                <?php endif; ?>
+
                                 <th rowspan="2" class="text-center">
                                     Individual<br>
                                     Project
@@ -261,6 +287,18 @@
                                     Rem.
                                 </th>
 
+                                <?php if ($hasCt3): ?>
+
+                                <th class="text-center">
+                                    CT3
+                                </th>
+
+                                <th class="text-center">
+                                    Rem.
+                                </th>
+
+                                <?php endif; ?>
+
                             </tr>
 
                         </thead>
@@ -273,7 +311,7 @@
                             <tr>
 
                                 <td
-                                    colspan="8"
+                                    colspan="<?= $hasCt3 ? 10 : 8 ?>"
                                     class="text-center text-muted"
                                 >
                                     No students found.
@@ -390,6 +428,32 @@
                                         ) ?>
 
                                     </td>
+
+
+                                    <?php if ($hasCt3): ?>
+
+                                    <!-- CT3 -->
+
+                                    <td class="text-center <?= (is_numeric($score['ct3'] ?? null) && ($score['ct3'] < $kkm)) ? 'text-danger fw-bold' : '' ?>">
+
+                                        <?= esc(
+                                            $score['ct3'] ?? '-'
+                                        ) ?>
+
+                                    </td>
+
+
+                                    <!-- CT3 REMEDIAL -->
+
+                                    <td class="text-center <?= (is_numeric($score['ct3_remedial'] ?? null) && ($score['ct3_remedial'] < $kkm)) ? 'text-danger fw-bold' : '' ?>">
+
+                                        <?= esc(
+                                            $score['ct3_remedial'] ?? '-'
+                                        ) ?>
+
+                                    </td>
+
+                                    <?php endif; ?>
 
 
                                     <!-- INDIVIDUAL PROJECT -->
