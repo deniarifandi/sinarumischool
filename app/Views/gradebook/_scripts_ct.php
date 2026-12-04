@@ -54,6 +54,12 @@ $(document).ready(function () {
             return false;
         }
 
+        // Integer saja: 0.5 ke atas dibulatkan ke atas.
+        number = Math.round(number);
+        if ($cell.val() !== String(number)) {
+            $cell.val(String(number));
+        }
+
         $cell.removeClass('is-invalid');
 
         if (number < kkm) {
@@ -67,6 +73,13 @@ $(document).ready(function () {
 
     $('.grade-cell').each(function () {
         validateAndFormatCell($(this));
+    });
+
+    // Integer saja: tolak titik/koma/huruf saat mengetik.
+    document.querySelectorAll('.grade-cell').forEach(function (el) {
+        el.addEventListener('beforeinput', function (e) {
+            if (e.data && /[^0-9]/.test(e.data)) e.preventDefault();
+        });
     });
 
     // ============================================================

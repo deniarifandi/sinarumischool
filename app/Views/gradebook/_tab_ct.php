@@ -155,7 +155,7 @@ $religions         = $religions         ?? [];
                             <td class="p-1">
                                 <input 
                                     type="text" 
-                                    inputmode="decimal" 
+                                    inputmode="numeric" 
                                     name="<?= $field ?>[<?= $studentId ?>]" 
                                     value="<?= esc(fieldValue($oldInput, $field, $studentId, $dbValue)) ?>" 
                                     class="form-control form-control-sm px-1 text-center grade-cell shadow-none <?= $readOnly ? 'bg-light text-muted' : '' ?>" 

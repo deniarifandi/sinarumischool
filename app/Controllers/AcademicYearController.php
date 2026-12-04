@@ -109,6 +109,9 @@ class AcademicYearController extends BaseController
             throw new \CodeIgniter\Exceptions\PageNotFoundException();
         }
 
+        // Scheduled locks that already expired must show as Locked here.
+        $this->termModel->applyDueScheduledLocks();
+
         $semesters = $this->semesterModel->getByAcademicYear($academicYearId);
 
         // Ambil semua term untuk semester-semester ini sekaligus, lalu kelompokkan

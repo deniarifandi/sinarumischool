@@ -40,7 +40,8 @@ if (!function_exists('evenNum')) {
 if (!function_exists('evenFmt')) {
     function evenFmt($v) {
         if ($v === null || $v === '') return '';
-        return rtrim(rtrim(number_format((float) $v, 1, '.', ''), '0'), '.');
+        // Bilangan bulat: 0.5 ke atas dibulatkan ke atas.
+        return (string) (int) round((float) $v, 0, PHP_ROUND_HALF_UP);
     }
 }
 if (!function_exists('evenGrade')) {
@@ -275,12 +276,12 @@ $term2Name = $term['name'] ?? 'Term 2';
 
                     <tr class="<?= $rowClass ?>"
                         data-religion="<?= esc(strtolower($religion)) ?>"
-                        data-t1ct1="<?= $t1_ct1 === null ? '' : esc($t1_ct1) ?>"
-                        data-t1ct1r="<?= $t1_ct1r === null ? '' : esc($t1_ct1r) ?>"
-                        data-t1ct2="<?= $t1_ct2 === null ? '' : esc($t1_ct2) ?>"
-                        data-t1ct2r="<?= $t1_ct2r === null ? '' : esc($t1_ct2r) ?>"
-                        data-t1indiv="<?= $t1_indiv === null ? '' : esc($t1_indiv) ?>"
-                        data-t1group="<?= $t1_group === null ? '' : esc($t1_group) ?>">
+                        data-t1ct1="<?= $t1_ct1 === null ? '' : esc(evenFmt($t1_ct1)) ?>"
+                        data-t1ct1r="<?= $t1_ct1r === null ? '' : esc(evenFmt($t1_ct1r)) ?>"
+                        data-t1ct2="<?= $t1_ct2 === null ? '' : esc(evenFmt($t1_ct2)) ?>"
+                        data-t1ct2r="<?= $t1_ct2r === null ? '' : esc(evenFmt($t1_ct2r)) ?>"
+                        data-t1indiv="<?= $t1_indiv === null ? '' : esc(evenFmt($t1_indiv)) ?>"
+                        data-t1group="<?= $t1_group === null ? '' : esc(evenFmt($t1_group)) ?>">
                         <td class="text-center text-muted"><?= $index + 1 ?></td>
 
                         <td class="student-name-cell">
@@ -299,42 +300,42 @@ $term2Name = $term['name'] ?? 'Term 2';
 
                         <!-- ==== Chapter Test: CT3, Rem, CT4, Rem (Term 2 editable) ==== -->
                         <td class="text-center ct-col">
-                            <input type="text" inputmode="decimal" title="CT 3 (<?= esc($term2Name) ?>)"
+                            <input type="text" inputmode="numeric" title="CT 3 (<?= esc($term2Name) ?>)"
                                    name="ct1[<?= esc($studentId) ?>]"
                                    value="<?= esc(fieldValue($oldInput, 'ct1', $studentId, $studentScore['ct1'] ?? null)) ?>"
                                    class="form-control form-control-sm even-score <?= $readOnly ? 'bg-light text-muted' : '' ?>"
                                    data-role="ct1" autocomplete="off" <?= $roAttr ?>>
                         </td>
                         <td class="text-center ct-col">
-                            <input type="text" inputmode="decimal" title="CT1 Remedial (<?= esc($term2Name) ?>)"
+                            <input type="text" inputmode="numeric" title="CT1 Remedial (<?= esc($term2Name) ?>)"
                                    name="ct1_remedial[<?= esc($studentId) ?>]"
                                    value="<?= esc(fieldValue($oldInput, 'ct1_remedial', $studentId, $studentScore['ct1_remedial'] ?? null)) ?>"
                                    class="form-control form-control-sm even-score even-rem <?= $readOnly ? 'bg-light text-muted' : '' ?>"
                                    data-role="ct1_remedial" autocomplete="off" <?= $roAttr ?>>
                         </td>
                         <td class="text-center ct-col">
-                            <input type="text" inputmode="decimal" title="CT 4 (<?= esc($term2Name) ?>)"
+                            <input type="text" inputmode="numeric" title="CT 4 (<?= esc($term2Name) ?>)"
                                    name="ct2[<?= esc($studentId) ?>]"
                                    value="<?= esc(fieldValue($oldInput, 'ct2', $studentId, $studentScore['ct2'] ?? null)) ?>"
                                    class="form-control form-control-sm even-score <?= $readOnly ? 'bg-light text-muted' : '' ?>"
                                    data-role="ct2" autocomplete="off" <?= $roAttr ?>>
                         </td>
                         <td class="text-center ct-col">
-                            <input type="text" inputmode="decimal" title="CT2 Remedial (<?= esc($term2Name) ?>)"
+                            <input type="text" inputmode="numeric" title="CT2 Remedial (<?= esc($term2Name) ?>)"
                                    name="ct2_remedial[<?= esc($studentId) ?>]"
                                    value="<?= esc(fieldValue($oldInput, 'ct2_remedial', $studentId, $studentScore['ct2_remedial'] ?? null)) ?>"
                                    class="form-control form-control-sm even-score even-rem <?= $readOnly ? 'bg-light text-muted' : '' ?>"
                                    data-role="ct2_remedial" autocomplete="off" <?= $roAttr ?>>
                         </td>
                         <td class="text-center ct-col">
-                            <input type="text" inputmode="decimal" title="CT 5 (<?= esc($term2Name) ?>)"
+                            <input type="text" inputmode="numeric" title="CT 5 (<?= esc($term2Name) ?>)"
                                    name="ct3[<?= esc($studentId) ?>]"
                                    value="<?= esc(fieldValue($oldInput, 'ct3', $studentId, $studentScore['ct3'] ?? null)) ?>"
                                    class="form-control form-control-sm even-score <?= $readOnly ? 'bg-light text-muted' : '' ?>"
                                    data-role="ct3" autocomplete="off" <?= $roAttr ?>>
                         </td>
                         <td class="text-center ct-col">
-                            <input type="text" inputmode="decimal" title="CT 5 Remedial (<?= esc($term2Name) ?>)"
+                            <input type="text" inputmode="numeric" title="CT 5 Remedial (<?= esc($term2Name) ?>)"
                                    name="ct3_remedial[<?= esc($studentId) ?>]"
                                    value="<?= esc(fieldValue($oldInput, 'ct3_remedial', $studentId, $studentScore['ct3_remedial'] ?? null)) ?>"
                                    class="form-control form-control-sm even-score even-rem <?= $readOnly ? 'bg-light text-muted' : '' ?>"
@@ -345,7 +346,7 @@ $term2Name = $term['name'] ?? 'Term 2';
                         <!-- ==== Individual Project: T1 read-only | T2 editable | Ave ==== -->
                         <td class="text-center indiv-col"><span class="t1-readonly" data-cell="t1_indiv"><?= $t1_indiv === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_indiv)) ?></span></td>
                         <td class="text-center indiv-col">
-                            <input type="text" inputmode="decimal"
+                            <input type="text" inputmode="numeric"
                                    name="individual_project[<?= esc($studentId) ?>]"
                                    value="<?= esc(fieldValue($oldInput, 'individual_project', $studentId, $studentScore['individual_project'] ?? null)) ?>"
                                    class="form-control form-control-sm even-score <?= $readOnly ? 'bg-light text-muted' : '' ?>"
@@ -356,7 +357,7 @@ $term2Name = $term['name'] ?? 'Term 2';
                         <!-- ==== Group Project: T1 read-only | T2 editable | Ave ==== -->
                         <td class="text-center group-col"><span class="t1-readonly" data-cell="t1_group"><?= $t1_group === null ? '<span class="muted-dash">—</span>' : esc(evenFmt($t1_group)) ?></span></td>
                         <td class="text-center group-col">
-                            <input type="text" inputmode="decimal"
+                            <input type="text" inputmode="numeric"
                                    name="group_project[<?= esc($studentId) ?>]"
                                    value="<?= esc(fieldValue($oldInput, 'group_project', $studentId, $studentScore['group_project'] ?? null)) ?>"
                                    class="form-control form-control-sm even-score <?= $readOnly ? 'bg-light text-muted' : '' ?>"
@@ -424,7 +425,8 @@ $term2Name = $term['name'] ?? 'Term 2';
         let v = parseFloat(cleaned);
         if (v < 0) v = 0;
         if (v > max) v = max;
-        return String(v);
+        // Integer saja: 0.5 ke atas dibulatkan ke atas.
+        return String(Math.round(v));
     }
     function avg(arr) {
         const v = arr.filter(x => x !== null);
@@ -476,11 +478,11 @@ $term2Name = $term['name'] ?? 'Term 2';
         const g = grade(report);
 
         const out = row.querySelector('[data-out="report"]');
-        if (out) out.textContent = (report === null ? '—' : (Math.round(report * 10) / 10));
+        if (out) out.textContent = (report === null ? '—' : Math.round(report));
 
         const setOut = (key, val) => {
             const el = row.querySelector('[data-out="' + key + '"]');
-            if (el) el.textContent = (val === null ? '—' : (Math.round(val * 10) / 10));
+            if (el) el.textContent = (val === null ? '—' : Math.round(val));
         };
         setOut('ct1ave', ct1Ave);
         setOut('ct2ave', ct2Ave);
@@ -529,6 +531,8 @@ $term2Name = $term['name'] ?? 'Term 2';
             if (e.inputType && e.inputType.indexOf('insert') !== 0) return; // allow delete etc.
             const data = e.data;
             if (data === null || data === undefined) return; // paste handled separately
+            // Integer saja: tolak titik/koma/huruf.
+            if (/[^0-9]/.test(data)) { e.preventDefault(); return; }
             const start = el.selectionStart, end = el.selectionEnd;
             const next = el.value.slice(0, start) + data + el.value.slice(end);
             const cleaned = next.replace(',', '.').trim();

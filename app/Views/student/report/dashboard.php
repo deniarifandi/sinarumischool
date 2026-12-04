@@ -230,7 +230,7 @@ $attendanceRate = ($lifetimeAttendance && (int) ($lifetimeAttendance['total_meet
             <div class="sd-stat">
                 <div class="sd-stat-icon" style="background:#eff6ff;color:#2563eb;"><i class="bi bi-graph-up-arrow"></i></div>
                 <div>
-                    <div class="val"><?= $overallAverage !== null ? number_format($overallAverage, 1) : '–' ?></div>
+                    <div class="val"><?= $overallAverage !== null ? number_format((int) round($overallAverage)) : '–' ?></div>
                     <div class="lbl">Overall Average</div>
                 </div>
             </div>
@@ -352,6 +352,9 @@ $attendanceRate = ($lifetimeAttendance && (int) ($lifetimeAttendance['total_meet
                                             $cols = ['ct1', 'ct1_remedial', 'ct2', 'ct2_remedial', 'ct3', 'ct3_remedial', 'individual_project', 'group_project'];
                                             foreach ($cols as $col):
                                                 $val = $row[$col] ?? null;
+                                                if (is_numeric($val)) {
+                                                    $val = (int) round((float) $val, 0, PHP_ROUND_HALF_UP);
+                                                }
                                                 $isLow = is_numeric($val) && (float) $val < 75;
                                         ?>
                                             <td class="text-center">
@@ -364,7 +367,7 @@ $attendanceRate = ($lifetimeAttendance && (int) ($lifetimeAttendance['total_meet
                                         <?php endforeach; ?>
                                         <td class="text-center sd-val sd-avg-col">
                                             <?php if (isset($row['subject_average']) && $row['subject_average'] !== null): ?>
-                                                <?= esc($row['subject_average']) ?>
+                                                <?= esc((int) round($row['subject_average'])) ?>
                                             <?php else: ?>
                                                 <span class="sd-null">–</span>
                                             <?php endif; ?>

@@ -237,12 +237,18 @@ $religions          = $religions          ?? [];
                             </td>
 
                             <?php foreach ($objectives as $colIndex => $obj): ?>
+                                <?php
+                                $objVal = $objectiveScores[$obj['objective_id']][$studentId] ?? '';
+                                if (is_numeric($objVal)) {
+                                    $objVal = (int) round((float) $objVal, 0, PHP_ROUND_HALF_UP);
+                                }
+                                ?>
                                 <td class="p-1">
                                     <input
                                         type="text"
-                                        inputmode="decimal"
+                                        inputmode="numeric"
                                         name="score[<?= esc($obj['objective_id']) ?>][<?= esc($studentId) ?>]"
-                                        value="<?= esc($objectiveScores[$obj['objective_id']][$studentId] ?? '') ?>"
+                                        value="<?= esc($objVal) ?>"
                                         class="form-control form-control-sm px-1 text-center obj-cell"
                                         data-col="<?= $colIndex ?>"
                                         autocomplete="off"

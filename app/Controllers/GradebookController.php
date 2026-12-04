@@ -159,6 +159,9 @@ class GradebookController extends BaseController
 
     public function index()
 {
+    // Apply scheduled term locks whose time has passed (no cron in this project).
+    $this->termModel->applyDueScheduledLocks();
+
     $subjectId          = $this->request->getGet('subject_id');
     $classId            = $this->request->getGet('class_id');
     $academicYearIdParam = $this->request->getGet('academic_year_id');
@@ -756,6 +759,9 @@ class GradebookController extends BaseController
 
     public function save()
     {
+        // A scheduled lock that expired must block this save too.
+        $this->termModel->applyDueScheduledLocks();
+
         $req = $this->request;
 
         $classId    = $req->getPost('class_id');
@@ -862,7 +868,8 @@ class GradebookController extends BaseController
                 $max = in_array($f, $remFields, true) ? min((float) ($subject['kkm'] ?? 75), 75) : 100;
                 if ($val < 0) $val = 0;
                 if ($val > $max) $val = $max;
-                $row[$f] = $val;
+                // Nilai disimpan sebagai bilangan bulat (0.5 ke atas dibulatkan ke atas).
+                $row[$f] = (int) round($val, 0, PHP_ROUND_HALF_UP);
             }
             $data[] = $row;
         }
@@ -899,6 +906,8 @@ class GradebookController extends BaseController
      */
     public function saveObjective()
     {
+        $this->termModel->applyDueScheduledLocks();
+
         $req = $this->request;
 
         $gradebookId = (int) $req->getPost('gradebook_id');
@@ -998,7 +1007,7 @@ class GradebookController extends BaseController
                     'student_id'   => $studentId,
                     'score'        => ($raw === '' || $raw === '-')
                         ? null
-                        : str_replace(',', '.', $raw),
+                        : (int) round((float) str_replace(',', '.', $raw), 0, PHP_ROUND_HALF_UP),
                 ];
             }
 

@@ -82,11 +82,16 @@ sort($religions);
 
 function fieldValue($oldInput, $field, $studentId, $dbFallback)
 {
-    if ($oldInput && isset($oldInput[$field][$studentId])) {
-        return $oldInput[$field][$studentId];
+    $value = ($oldInput && isset($oldInput[$field][$studentId]))
+        ? $oldInput[$field][$studentId]
+        : ($dbFallback ?? '');
+
+    // Nilai selalu tampil sebagai bilangan bulat (0.5 ke atas dibulatkan ke atas).
+    if (is_numeric($value)) {
+        return (string) (int) round((float) $value, 0, PHP_ROUND_HALF_UP);
     }
 
-    return $dbFallback ?? '';
+    return $value;
 }
 ?>
 

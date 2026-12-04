@@ -348,6 +348,7 @@ $routes->post('student/dashboard/(:num)/note/generate', 'StudentDashboardControl
 $routes->group('lock', ['filter' => 'curriculum'], function ($routes) {
     $routes->get('terms', 'TermLockController::index');
     $routes->post('terms/(:num)/lock', 'TermLockController::lockTerm/$1');
+    $routes->post('terms/(:num)/schedule/cancel', 'TermLockController::cancelScheduledLock/$1');
     $routes->post('terms/(:num)/unlock', 'TermLockController::unlockTerm/$1');
     $routes->get('terms/(:num)', 'TermLockController::termDetail/$1');
     $routes->post('gradebooks/(:num)/override', 'TermLockController::overrideGradebook/$1');

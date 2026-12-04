@@ -115,7 +115,7 @@ public function dashboard($studentId)
 
             // Hitung rata-rata per mata pelajaran dan simpan ke dalam array byTerm
             $byTerm[$termId]['subjects'][$index]['subject_average'] = !empty($rowScores) 
-                ? round(array_sum($rowScores) / count($rowScores), 1) 
+                ? (int) round(array_sum($rowScores) / count($rowScores), 0, PHP_ROUND_HALF_UP) 
                 : null;
         }
 
@@ -125,11 +125,11 @@ public function dashboard($studentId)
         // Teacher's Note form remain accessible for filling.
         if (!empty($termScores)) {
             $chartLabels[]   = $term['term_name'] . ' (' . $term['academic_year_name'] . ')';
-            $chartAverages[] = round(array_sum($termScores) / count($termScores), 1);
+            $chartAverages[] = (int) round(array_sum($termScores) / count($termScores), 0, PHP_ROUND_HALF_UP);
         }
     }
 
-    $overallAverage = !empty($allScores) ? round(array_sum($allScores) / count($allScores), 1) : null;
+    $overallAverage = !empty($allScores) ? (int) round(array_sum($allScores) / count($allScores), 0, PHP_ROUND_HALF_UP) : null;
     $totalSubjects  = count($subjectIds);
     
     // Gunakan jumlah term yang sudah disaring agar akurat saat difilter
@@ -326,12 +326,12 @@ public function dashboard($studentId)
             }
 
             $byTerm[$tid]['subjects'][$index]['subject_average'] = !empty($rowScores)
-                ? round(array_sum($rowScores) / count($rowScores), 1)
+                ? (int) round(array_sum($rowScores) / count($rowScores), 0, PHP_ROUND_HALF_UP)
                 : null;
         }
 
         $byTerm[$tid]['term_average'] = !empty($termScores)
-            ? round(array_sum($termScores) / count($termScores), 1)
+            ? (int) round(array_sum($termScores) / count($termScores), 0, PHP_ROUND_HALF_UP)
             : null;
 
         foreach ($termScores as $val) {
@@ -340,7 +340,7 @@ public function dashboard($studentId)
     }
 
     $overallAverage = !empty($allScores)
-        ? round(array_sum($allScores) / count($allScores), 1)
+        ? (int) round(array_sum($allScores) / count($allScores), 0, PHP_ROUND_HALF_UP)
         : null;
 
     // lifetime attendance (across all recorded terms)
@@ -522,10 +522,10 @@ public function dashboard($studentId)
         }
 
         $chartLabels[]   = $term['term_name'] . ' (' . $term['academic_year_name'] . ')';
-        $chartAverages[] = !empty($termScores) ? round(array_sum($termScores) / count($termScores), 1) : null;
+        $chartAverages[] = !empty($termScores) ? (int) round(array_sum($termScores) / count($termScores), 0, PHP_ROUND_HALF_UP) : null;
     }
 
-    $overallAverage = !empty($allScores) ? round(array_sum($allScores) / count($allScores), 1) : null;
+    $overallAverage = !empty($allScores) ? (int) round(array_sum($allScores) / count($allScores), 0, PHP_ROUND_HALF_UP) : null;
 
     $totalSubjects  = count($subjectIds);
     $totalTerms     = count($byTerm);

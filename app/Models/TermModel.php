@@ -7,7 +7,7 @@ use CodeIgniter\Model;
 class TermModel extends Model
 {
     protected $table = 'terms';
-    protected $allowedFields = ['is_locked','semester_id','name','number','start_date','end_date','report_date','is_locked'];
+    protected $allowedFields = ['is_locked','semester_id','name','number','start_date','end_date','report_date','scheduled_lock_at','is_locked'];
 
 public function getBySemester($semesterId)
 {
@@ -43,6 +43,42 @@ public function getBySemester($semesterId)
     $db->transComplete();
     return $db->transStatus();
 }
+
+/**
+     * Schedule an automatic lock (date/time in 'Y-m-d H:i:s').
+     */
+    public function scheduleLock($termId, string $when)
+    {
+        return (bool) $this->update($termId, ['scheduled_lock_at' => $when]);
+    }
+
+    /**
+     * Cancel a pending scheduled lock.
+     */
+    public function cancelScheduledLock($termId)
+    {
+        return (bool) $this->update($termId, ['scheduled_lock_at' => null]);
+    }
+
+    /**
+     * Apply every scheduled lock whose time has passed.
+     *
+     * There is no cron in this project, so this is called lazily whenever lock
+     * state matters (gradebook index/save, academic-year detail, lock screens).
+     */
+    public function applyDueScheduledLocks(): void
+    {
+        $now = date('Y-m-d H:i:s');
+
+        $due = $this->where('scheduled_lock_at IS NOT NULL')
+            ->where('scheduled_lock_at <=', $now)
+            ->findAll();
+
+        foreach ($due as $dueTerm) {
+            $this->update($dueTerm['id'], ['scheduled_lock_at' => null]);
+            $this->lockTerm($dueTerm['id']);
+        }
+    }
 
 public function unlockTerm($termId)
 {
