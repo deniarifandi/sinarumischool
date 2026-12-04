@@ -431,7 +431,7 @@ $attendanceRate = ($lifetimeAttendance && (int) ($lifetimeAttendance['total_meet
                                 <textarea name="note" class="form-control form-control-sm" rows="6"
                                           placeholder="Write the summary in Indonesian..."><?= esc($term['teacher_note'] ?? '') ?></textarea>
                                 <div class="d-flex justify-content-end mt-2 gap-2">
-                                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" id="generateNoteBtn-<?= (int) $termId ?>">
+                                    <button type="button" class="btn btn-success btn-sm rounded-pill" id="generateNoteBtn-<?= (int) $termId ?>">
                                         <i class="bi bi-magic me-1"></i>Generate with AI
                                     </button>
                                     <button type="submit" class="btn btn-primary btn-sm rounded-pill">
