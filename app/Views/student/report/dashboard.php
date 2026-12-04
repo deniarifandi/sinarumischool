@@ -620,6 +620,12 @@ document.querySelectorAll('[id^="generateNoteBtn-"]').forEach(function (btn) {
     })
     .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
     .then(function (r) {
+      // CSRF: the endpoint rotates the token on every POST — refresh the hidden
+      // field (and the cookie already matches) so the NEXT click / Save works.
+      if (r.data && r.data.csrf) {
+        const tokenInput = form.querySelector('input[name="' + csrfName + '"]');
+        if (tokenInput) tokenInput.value = r.data.csrf;
+      }
       if (r.ok && r.data.note_en) { enArea.value = r.data.note_en; }
       if (r.ok && r.data.note)    { idArea.value = r.data.note; }
       if (!r.ok) { alert(r.data.error || 'Failed to generate note.'); }

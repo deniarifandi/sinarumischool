@@ -252,7 +252,7 @@ public function dashboard($studentId)
     if (!$termId) {
         return $this->response
             ->setStatusCode(422)
-            ->setJSON(['error' => 'term_id wajib diisi.']);
+            ->setJSON(['error' => 'term_id wajib diisi.', 'csrf' => csrf_hash()]);
     }
 
     $student = $this->studentModel
@@ -265,7 +265,7 @@ public function dashboard($studentId)
     if (!$student) {
         return $this->response
             ->setStatusCode(404)
-            ->setJSON(['error' => 'Murid tidak ditemukan.']);
+            ->setJSON(['error' => 'Murid tidak ditemukan.', 'csrf' => csrf_hash()]);
     }
 
     $termModel = new \App\Models\TermModel();
@@ -274,7 +274,7 @@ public function dashboard($studentId)
     if (!$term) {
         return $this->response
             ->setStatusCode(404)
-            ->setJSON(['error' => 'Term tidak ditemukan.']);
+            ->setJSON(['error' => 'Term tidak ditemukan.', 'csrf' => csrf_hash()]);
     }
 
     // =========================================================
@@ -454,7 +454,7 @@ public function dashboard($studentId)
     if ($noteEn === '' && $note === '') {
         return $this->response
             ->setStatusCode(502)
-            ->setJSON(['error' => $raw]);
+            ->setJSON(['error' => $raw, 'csrf' => csrf_hash()]);
     }
 
     return $this->response->setJSON([
