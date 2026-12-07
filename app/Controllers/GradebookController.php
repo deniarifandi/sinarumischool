@@ -1413,31 +1413,70 @@ class GradebookController extends BaseController
         ->where('class_id', $classId)
         ->findAll();
 
-    // Map: term_id => its paired term within the same semester.
+    // Pembeda term adalah NAMA term (1, 2, 3, 4), bukan number/tanggal.
+    // Semua term dalam satu semester berpasangan: term bernama "1" adalah
+    // term pertama (tidak menampilkan pasangan), sedangkan term bernama > "1"
+    // memunculkan term "1" sebagai data paired (untuk perbandingan/rata-rata).
     $pairedTermMap = [];
     $allTermRows = $this->termModel
-        ->select('terms.id, terms.semester_id')
+        ->select('terms.id, terms.semester_id, terms.name, terms.start_date')
         ->orderBy('terms.semester_id', 'ASC')
         ->orderBy('terms.start_date', 'ASC')
         ->findAll();
     $semesterTermsAll = [];
     foreach ($allTermRows as $t) {
-        $semesterTermsAll[(int) $t['semester_id']][] = (int) $t['id'];
+        $semesterTermsAll[(int) $t['semester_id']][] = $t;
     }
-    foreach ($semesterTermsAll as $ids) {
-        if (count($ids) < 2) {
+    // Nama term -> angka (misal "2" -> 2, "Term 2" -> 2, "1" -> 1).
+    $termNumber = static function ($name) {
+        if (preg_match('/(\d+)/', (string) $name, $m)) {
+            return (int) $m[1];
+        }
+        return null;
+    };
+    foreach ($semesterTermsAll as $terms) {
+        if (count($terms) < 2) {
             continue;
         }
-        $pairedTermMap[$ids[0]] = $ids[1];
-        $pairedTermMap[$ids[1]] = $ids[0];
+        usort($terms, fn ($a, $b) => $termNumber($a['name']) <=> $termNumber($b['name']));
+        $pairedTermMap[(int) $terms[0]['id']] = (int) $terms[1]['id'];
+        $pairedTermMap[(int) $terms[1]['id']] = (int) $terms[0]['id'];
     }
 
-    // Gradebook ids for the paired term, per subject (for this class).
+    // Term "pertama" (name = 1 / nama terendah) tidak punya pasangan sebelum
+    //nya -> view menampilkan hanya nilai term itu sendiri. Term berikutnya
+    // (name > 1) menampilkan term "1" sebagai paired.
+    $requestedTermRow = null;
+    foreach ($allTermRows as $t) {
+        if ((int) $t['id'] === (int) $termId) {
+            $requestedTermRow = $t;
+            break;
+        }
+    }
+    $hasPairedTerm = false;
+    if ($requestedTermRow) {
+        foreach ($semesterTermsAll[(int) $requestedTermRow['semester_id']] ?? [] as $other) {
+            if ((int) $other['id'] === (int) $termId) {
+                continue;
+            }
+            $oNum = $termNumber($other['name']);
+            $tNum = $termNumber($requestedTermRow['name']);
+            // Ada term lain bernama lebih kecil => ini bukan term pertama.
+            if ($oNum !== null && $tNum !== null && $oNum < $tNum) {
+                $hasPairedTerm = true;
+                break;
+            }
+        }
+    }
+
+    // Gradebook ids for the paired term, per subject (only for a second/even term).
     $pairedGbBySubject = [];
-    foreach ($allGradebooks as $gb) {
-        $t = (int) $gb['term_id'];
-        if (($pairedTermMap[$t] ?? null) === (int) $termId) {
-            $pairedGbBySubject[(int) $gb['subject_id']][] = (int) $gb['id'];
+    if ($hasPairedTerm) {
+        foreach ($allGradebooks as $gb) {
+            $t = (int) $gb['term_id'];
+            if (($pairedTermMap[$t] ?? null) === (int) $termId) {
+                $pairedGbBySubject[(int) $gb['subject_id']][] = (int) $gb['id'];
+            }
         }
     }
 
@@ -1488,10 +1527,12 @@ class GradebookController extends BaseController
     // Only the terms actually used by the requested term's gradebooks.
     $usedGbIds = array_column($gradebooks, 'id');
     $pairedGbIds = [];
-    foreach ($allGradebooks as $gb) {
-        if (isset($pairedTermMap[(int) $gb['term_id']])
-            && $pairedTermMap[(int) $gb['term_id']] === (int) $termId) {
-            $pairedGbIds[] = (int) $gb['id'];
+    if ($hasPairedTerm) {
+        foreach ($allGradebooks as $gb) {
+            if (isset($pairedTermMap[(int) $gb['term_id']])
+                && $pairedTermMap[(int) $gb['term_id']] === (int) $termId) {
+                $pairedGbIds[] = (int) $gb['id'];
+            }
         }
     }
     $allUsedIds = array_values(array_unique(array_merge($usedGbIds, $pairedGbIds)));
@@ -1509,10 +1550,13 @@ class GradebookController extends BaseController
     // finalScores[subject_id][student_id] = ['score'=>?float,'grade'=>?string]
     $finalScores = [];
     foreach ($gbBySubject as $subjectId => $gbs) {
-        $subjectGbs = array_values(array_filter($gbs, function ($gb) use ($termId, $pairedTermMap) {
+        $subjectGbs = array_values(array_filter($gbs, function ($gb) use ($termId, $pairedTermMap, $hasPairedTerm) {
             $t = (int) $gb['term_id'];
-            // Keep the requested term and its paired term.
-            return $t === (int) $termId || ($pairedTermMap[$t] ?? null) === (int) $termId;
+            // Keep the requested term, plus its paired term only for a second/even term.
+            if ($t === (int) $termId) {
+                return true;
+            }
+            return $hasPairedTerm && ($pairedTermMap[$t] ?? null) === (int) $termId;
         }));
 
         if (!$subjectGbs) {
@@ -1577,6 +1621,12 @@ class GradebookController extends BaseController
         $subjectGrades[$idx]['finalScores'] = $perStudent;
     }
 
+    // Term yang dipilih (current) dan pasangannya (paired), untuk pelabelan kolom.
+    $currentTermId = (int) $termId;
+    $pairedTermId  = (int) ($pairedTermMap[$termId] ?? $termId);
+    $pairedTermObj = $pairedTermId !== $currentTermId
+        ? ($this->termModel->find($pairedTermId) ?? $term)
+        : $term;
 
     // ============================================================
     // RETURN VIEW
@@ -1623,6 +1673,11 @@ class GradebookController extends BaseController
         'academicYear'   => $academicYear,
         'classId'        => $classId,
         'termId'         => $termId,
+        'currentTermId'  => $currentTermId,
+        'pairedTermId'   => $pairedTermId,
+        'currentTerm'    => $term,
+        'pairedTerm'     => $pairedTermObj,
+        'hasPairedTerm'  => $hasPairedTerm,
         'academicYearId' => $academicYearId,
         'classes'        => $classes,
         'academicYears'  => $academicYears,

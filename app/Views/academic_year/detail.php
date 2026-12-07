@@ -189,13 +189,15 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body row g-3">
-                <div class="col-md-4">
-                    <label class="form-label text-dark-50 small">Nomor</label>
-                    <input type="number" name="number" class="form-control bg-light text-dark border-secondary" placeholder="1" required>
-                </div>
-                <div class="col-md-8">
+                <div class="col-12">
                     <label class="form-label text-dark-50 small">Nama Term</label>
-                    <input type="text" name="name" class="form-control bg-light text-dark border-secondary" placeholder="cth: Term 1" required>
+                    <select name="name" class="form-select bg-light text-dark border-secondary" required>
+                        <option value="">-- Pilih --</option>
+                        <?php for ($i = 1; $i <= 4; $i++): ?>
+                            <option value="<?= $i ?>"><?= $i ?></option>
+                        <?php endfor; ?>
+                    </select>
+                    <div class="form-text">Pilihan 1-4. Nomor term otomatis diisi oleh sistem.</div>
                 </div>
                 <div class="col-md-6">
                     <label class="form-label text-dark-50 small">Tanggal Mulai</label>
@@ -233,13 +235,14 @@
                     <?php endif; ?>
                     
                     <div class="row g-3">
-                        <div class="col-md-4">
-                            <label class="form-label text-dark-50 small">Nomor</label>
-                            <input type="number" name="number" class="form-control bg-light text-dark border-secondary" value="<?= esc($term['number']) ?>" required>
-                        </div>
-                        <div class="col-md-8">
+                        <div class="col-12">
                             <label class="form-label text-dark-50 small">Nama Term</label>
-                            <input type="text" name="name" class="form-control bg-light text-dark border-secondary" value="<?= esc($term['name']) ?>" required>
+                            <select name="name" class="form-select bg-light text-dark border-secondary" required>
+                                <?php for ($i = 1; $i <= 4; $i++): ?>
+                                    <option value="<?= $i ?>" <?= (string) $term['name'] === (string) $i ? 'selected' : '' ?>><?= $i ?></option>
+                                <?php endfor; ?>
+                            </select>
+                            <div class="form-text">Pilihan 1-4. Nomor term otomatis mengikuti nama yang dipilih.</div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label text-dark-50 small">Tanggal Mulai</label>

@@ -162,13 +162,19 @@ class AcademicYearController extends BaseController
         $semester = $this->semesterModel->find($semesterId);
         if (!$semester) throw new \CodeIgniter\Exceptions\PageNotFoundException();
 
+        // Nama term sekarang dropdown 1-4 (angka polos). Nomor diambil
+        // otomatis (MAX(number)+1) per semester agar urutan tetap rapat.
         $name      = $this->request->getPost('name');
-        $number    = $this->request->getPost('number');
         $startDate = $this->request->getPost('start_date');
         $endDate   = $this->request->getPost('end_date');
 
-        if (!$name || !$number || !$startDate || !$endDate) {
-            session()->setFlashdata('error', 'Semua field term wajib diisi.');
+        if (!$name || !in_array((string) $name, ['1', '2', '3', '4'], true)) {
+            session()->setFlashdata('error', 'Pilih nama term (1-4).');
+            return redirect()->to(base_url('academic-year/' . $semester['academic_year_id']));
+        }
+
+        if (!$startDate || !$endDate) {
+            session()->setFlashdata('error', 'Tanggal mulai & selesai wajib diisi.');
             return redirect()->to(base_url('academic-year/' . $semester['academic_year_id']));
         }
 
@@ -177,10 +183,21 @@ class AcademicYearController extends BaseController
             return redirect()->to(base_url('academic-year/' . $semester['academic_year_id']));
         }
 
+        // Nomor = nomor term berikutnya di semester ini (MAX(number) + 1).
+        $maxRow = $this->termModel
+            ->where('semester_id', $semesterId)
+            ->selectMax('number', 'max_number')
+            ->first();
+        if (is_object($maxRow)) {
+            $maxNumber = (int) ($maxRow->max_number ?? 0);
+        } else {
+            $maxNumber = (int) ($maxRow['max_number'] ?? 0);
+        }
+
         $this->termModel->insert([
             'semester_id' => $semesterId,
-            'name'        => $name,
-            'number'      => $number,
+            'name'        => (string) $name,
+            'number'      => $maxNumber > 0 ? $maxNumber + 1 : 1,
             'start_date'  => $startDate,
             'end_date'    => $endDate,
             'is_locked'   => 0,
@@ -211,9 +228,17 @@ class AcademicYearController extends BaseController
 
         $semester = $this->semesterModel->find($term['semester_id']);
 
+        // Nama term sekarang dropdown 1-4 (angka polos). Nomor ikut
+        // disamakan dengan nama agar kolom "#" & konsisten.
+        $name      = $this->request->getPost('name');
         $startDate = $this->request->getPost('start_date');
         $endDate   = $this->request->getPost('end_date');
         $reportDate = $this->request->getPost('report_date');
+
+        if (!in_array((string) $name, ['1', '2', '3', '4'], true)) {
+            session()->setFlashdata('error', 'Pilih nama term (1-4).');
+            return redirect()->to(base_url('academic-year/' . $semester['academic_year_id']));
+        }
 
         if ($startDate > $endDate) {
             session()->setFlashdata('error', 'Tanggal mulai tidak boleh setelah tanggal selesai.');
@@ -221,10 +246,10 @@ class AcademicYearController extends BaseController
         }
 
         $this->termModel->update($termId, [
-            'name'       => $this->request->getPost('name'),
-            'number'     => $this->request->getPost('number'),
-            'start_date' => $startDate,
-            'end_date'   => $endDate,
+            'name'        => (string) $name,
+            'number'      => (int) $name,
+            'start_date'  => $startDate,
+            'end_date'    => $endDate,
             'report_date' => $reportDate ?: null,
         ]);
 

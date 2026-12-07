@@ -91,6 +91,47 @@
     </div>
 
 
+    <?php
+    // Helper: nice label for a term, preferring "Term 1"/"Term 2" by order
+    // within its semester (the stored `name` may be a bare "2").
+    if (!function_exists('curriculum_term_label')) {
+        function curriculum_term_label(?array $term, array $allTerms): string
+        {
+            if (empty($term)) {
+                return 'Term';
+            }
+            $semesterId = (int) ($term['semester_id'] ?? 0);
+            $sameSem = array_values(array_filter($allTerms, fn ($t) => (int) ($t['semester_id'] ?? 0) === $semesterId));
+            if (count($sameSem) >= 2) {
+                $sorted = $sameSem;
+                usort($sorted, fn ($a, $b) => strtotime($a['start_date'] ?? '0') <=> strtotime($b['start_date'] ?? '0'));
+                $pos = null;
+                foreach ($sorted as $i => $t) {
+                    if ((int) $t['id'] === (int) $term['id']) { $pos = $i + 1; break; }
+                }
+                if ($pos !== null) {
+                    return 'Term ' . $pos;
+                }
+            }
+            return $term['name'] ?? 'Term';
+        }
+    }
+    // Short label "T1"/"T2"/... based on the term's numeric name.
+    if (!function_exists('curriculum_term_short')) {
+        function curriculum_term_short(?array $term): string
+        {
+            if (empty($term)) {
+                return 'T?';
+            }
+            if (preg_match('/(\d+)/', (string) ($term['name'] ?? ''), $m)) {
+                return 'T' . (int) $m[1];
+            }
+            return 'T';
+        }
+    }
+    $allTermsForLabels = $terms ?? [];
+    ?>
+
     <!-- SUBJECT CARDS -->
 
     <?php if (empty($subjects)): ?>
@@ -248,6 +289,7 @@
                     <table class="table table-sm table-bordered align-middle mb-0">
 
                         <thead class="table-light">
+<?php $indivCols = $hasPairedTerm ? 3 : 1; ?>
 
 <tr>
 
@@ -259,25 +301,29 @@
         Student
     </th>
 
+<?php if ($hasPairedTerm): ?>
     <th colspan="<?= $hasCt3 ? 6 : 4 ?>" class="text-center bg-light">
-        <i class="bi bi-journal-arrow-up"></i> Term 1
+        <i class="bi bi-journal-arrow-up"></i> <?= esc(curriculum_term_label($pairedTerm, $allTermsForLabels)) ?>
+        <small class="fw-normal d-block">(paired)</small>
     </th>
+<?php endif; ?>
 
     <th colspan="<?= $hasCt3 ? 6 : 4 ?>" class="text-center" style="background:#dbeafe;">
-        <i class="bi bi-journal-arrow-down"></i> Term 2
+        <i class="bi bi-journal-arrow-down"></i> <?= esc(curriculum_term_label($currentTerm, $allTermsForLabels)) ?>
+        <small class="fw-normal d-block">(current)</small>
     </th>
 
-    <th colspan="3" class="text-center bg-light">
+    <th colspan="<?= $indivCols ?>" class="text-center bg-light">
         Individual Project
     </th>
 
-    <th colspan="3" class="text-center" style="background:#fef3c7;">
+    <th colspan="<?= $indivCols ?>" class="text-center" style="background:#fef3c7;">
         Group Project
     </th>
 
     <th rowspan="2" class="text-center" style="background:#eff6ff;">
         Average<br>
-        <small class="fw-normal">(T1+T2)</small>
+        <small class="fw-normal"><?= $hasPairedTerm ? '(T1+T2)' : '(single term)' ?></small>
     </th>
 
     <th rowspan="2" class="text-center" style="background:#eff6ff;">
@@ -288,6 +334,7 @@
 
 <tr>
 
+<?php if ($hasPairedTerm): ?>
     <th class="text-center bg-light">CT1</th>
     <th class="text-center bg-light">Rem.</th>
     <th class="text-center bg-light">CT2</th>
@@ -296,6 +343,7 @@
     <th class="text-center bg-light">CT3</th>
     <th class="text-center bg-light">Rem.</th>
     <?php endif; ?>
+<?php endif; ?>
 
     <th class="text-center" style="background:#dbeafe;">CT1</th>
     <th class="text-center" style="background:#dbeafe;">Rem.</th>
@@ -306,13 +354,18 @@
     <th class="text-center" style="background:#dbeafe;">Rem.</th>
     <?php endif; ?>
 
-    <th class="text-center bg-light">T1</th>
-    <th class="text-center" style="background:#dbeafe;">T2</th>
+<?php if ($hasPairedTerm): ?>
+    <th class="text-center bg-light"><?= esc(curriculum_term_short($pairedTerm)) ?></th>
+    <th class="text-center" style="background:#dbeafe;"><?= esc(curriculum_term_short($currentTerm)) ?></th>
     <th class="text-center bg-light">Ave</th>
 
-    <th class="text-center" style="background:#fef3c7;">T1</th>
-    <th class="text-center" style="background:#fef3c7;">T2</th>
+    <th class="text-center" style="background:#fef3c7;"><?= esc(curriculum_term_short($pairedTerm)) ?></th>
+    <th class="text-center" style="background:#fef3c7;"><?= esc(curriculum_term_short($currentTerm)) ?></th>
     <th class="text-center bg-light">Ave</th>
+<?php else: ?>
+    <th class="text-center bg-light"><?= esc(curriculum_term_short($currentTerm)) ?></th>
+    <th class="text-center" style="background:#fef3c7;"><?= esc(curriculum_term_short($currentTerm)) ?></th>
+<?php endif; ?>
 
 </tr>
 
@@ -326,7 +379,7 @@
                             <tr>
 
                                 <td
-                                    colspan="<?= $hasCt3 ? 22 : 18 ?>"
+                                    colspan="<?= $hasPairedTerm ? ($hasCt3 ? 22 : 18) : ($hasCt3 ? 12 : 10) ?>"
                                     class="text-center text-muted"
                                 >
                                     No students found.
@@ -415,46 +468,58 @@
                                     };
                                     ?>
 
-                                    <!-- TERM 1 (PAIRED) -->
+<?php if ($hasPairedTerm): ?>
+                                    <!-- PAIRED TERM: <?= esc($pairedTerm['name'] ?? '') ?> -->
 <?= $scoreCell($paired['ct1'] ?? null) ?>
 <?= $scoreCell($paired['ct1_remedial'] ?? null) ?>
 <?= $scoreCell($paired['ct2'] ?? null) ?>
 <?= $scoreCell($paired['ct2_remedial'] ?? null) ?>
-
 <?php if ($hasCt3): ?>
 <?= $scoreCell($paired['ct3'] ?? null) ?>
 <?= $scoreCell($paired['ct3_remedial'] ?? null) ?>
-
+<?php endif; ?>
 <?php endif; ?>
 
-<!-- TERM 2 (CURRENT) -->
+<!-- CURRENT TERM: <?= esc($currentTerm['name'] ?? '') ?> -->
 <?= $scoreCell($score['ct1'] ?? null) ?>
 <?= $scoreCell($score['ct1_remedial'] ?? null) ?>
 <?= $scoreCell($score['ct2'] ?? null) ?>
 <?= $scoreCell($score['ct2_remedial'] ?? null) ?>
-
 <?php if ($hasCt3): ?>
 <?= $scoreCell($score['ct3'] ?? null) ?>
 <?= $scoreCell($score['ct3_remedial'] ?? null) ?>
-
 <?php endif; ?>
 
-<?= $scoreCell($paired['individual_project'] ?? null, false) ?>
+<?php if ($hasPairedTerm): ?>
+                                    <?= $scoreCell($paired['individual_project'] ?? null, false) ?>
+<?php endif; ?>
                                     <?= $scoreCell($score['individual_project'] ?? null, false) ?>
+<?php if ($hasPairedTerm): ?>
                                     <?php
-                                    $indVals = array_filter([$paired['individual_project'] ?? null, $score['individual_project'] ?? null], function ($v) { return $v !== null && $v !== ''; });
+                                    $indVals = array_filter(
+                                        [$paired['individual_project'] ?? null, $score['individual_project'] ?? null],
+                                        function ($v) { return $v !== null && $v !== ''; }
+                                    );
                                     $indAve = $indVals ? array_sum($indVals) / count($indVals) : null;
                                     ?>
                                     <td class="text-center fw-bold bg-light"><?= $indAve === null ? '-' : esc((string) (int) round($indAve)) ?></td>
+<?php endif; ?>
 
-                                    <!-- GROUP PROJECT T1 | T2 | AVE -->
+                                    <!-- GROUP PROJECT -->
+<?php if ($hasPairedTerm): ?>
                                     <?= $scoreCell($paired['group_project'] ?? null, false) ?>
+<?php endif; ?>
                                     <?= $scoreCell($score['group_project'] ?? null, false) ?>
+<?php if ($hasPairedTerm): ?>
                                     <?php
-                                    $grpVals = array_filter([$paired['group_project'] ?? null, $score['group_project'] ?? null], function ($v) { return $v !== null && $v !== ''; });
+                                    $grpVals = array_filter(
+                                        [$paired['group_project'] ?? null, $score['group_project'] ?? null],
+                                        function ($v) { return $v !== null && $v !== ''; }
+                                    );
                                     $grpAve = $grpVals ? array_sum($grpVals) / count($grpVals) : null;
                                     ?>
                                     <td class="text-center fw-bold bg-light"><?= $grpAve === null ? '-' : esc((string) (int) round($grpAve)) ?></td>
+<?php endif; ?>
 
                                     <?php
                                     // Per-subject final scores (attached in the controller as
