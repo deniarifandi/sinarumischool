@@ -156,6 +156,13 @@ $logoUrl = base_url('logo mli.png');
 
 <div id="rekapContent" class="container-fluid px-0 py-3">
 
+    <!-- TOOLBAR: sits above the title/header so it is always the first thing on screen -->
+    <div class="d-flex gap-2 mb-3 no-print">
+        <button type="button" id="btnToggleNames" class="btn rounded-pill px-4 fw-semibold shadow-sm" style="background-color:#c62828; border-color:#c62828; color:#fff; font-size:0.95rem; padding-top:.5rem; padding-bottom:.5rem; min-width:215px;" onclick="toggleRekapNames()">
+            <i class="bi bi-eye-slash me-1"></i> Sembunyikan Nama
+        </button>
+    </div>
+
     <!-- HEADER -->
     <div id="rekapHeader" class="glass-card p-4 mb-4">
         <div class="d-flex align-items-start gap-3 flex-wrap">
@@ -229,9 +236,6 @@ $logoUrl = base_url('logo mli.png');
     </div>
 
     <div class="mt-3 d-flex gap-2 no-print">
-            <button type="button" id="btnToggleNames" class="btn btn-outline-secondary rounded-pill px-4" onclick="toggleRekapNames()">
-                <i class="bi bi-eye-slash me-1"></i> Sembunyikan Nama
-            </button>
             <a href="<?= base_url('gradebook/curriculum') . '?' . http_build_query([
                 'class_id' => $class['id'] ?? null,
                 'academic_year_id' => $academicYear['id'] ?? null,
@@ -263,8 +267,10 @@ function toggleRekapNames() {
     btn.innerHTML = hidden
         ? '<i class="bi bi-eye me-1"></i> Tampilkan Nama'
         : '<i class="bi bi-eye-slash me-1"></i> Sembunyikan Nama';
-    btn.classList.toggle('btn-primary', hidden);
-    btn.classList.toggle('btn-outline-secondary', !hidden);
+    // Filled red while hiding, white with red border while showing.
+    btn.style.background = hidden ? '#c62828' : '#ffffff';
+    btn.style.color = hidden ? '#ffffff' : '#c62828';
+    btn.style.borderColor = '#c62828';
 }
 
 function exportRekapExcel() {
