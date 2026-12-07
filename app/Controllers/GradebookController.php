@@ -103,7 +103,7 @@ class GradebookController extends BaseController
         $byId = array_column($students, null, 'id');
         $allowed = [];
         $religion = null;
-        $map = ['kristen' => 'christian', 'katolik' => 'catholic', 'buddha' => 'buddhist'];
+        $map = ['kristen' => 'christian', 'katolik' => 'catholic', 'buddhist' => 'buddhist', 'buddha' => 'buddhist'];
         if (preg_match('/^religion\s*:\s*(buddhist|buddha|catholic|katolik|christian|kristen|hindu|konghucu|islam)\s*$/i', trim($subject['subject_name'] ?? ''), $matches)) {
             $religion = strtolower($matches[1]);
             $religion = $map[$religion] ?? $religion;
@@ -705,7 +705,7 @@ class GradebookController extends BaseController
                 'katolik'   => 'catholic',
 
                 'buddhist'  => 'buddhist',
-                'buddha'    => 'buddhist',
+            'buddha'    => 'buddhist',
                 'budha'     => 'buddhist',
 
             'hindu'     => 'hindu',
@@ -1775,7 +1775,7 @@ class GradebookController extends BaseController
         $religionMap = [
             'islam' => 'islam', 'christian' => 'christian', 'kristen' => 'christian',
             'catholic' => 'catholic', 'katolik' => 'catholic',
-            'buddhist' => 'buddhist', 'budha' => 'buddhist',
+            'buddhist' => 'buddhist', 'buddha' => 'buddhist', 'budha' => 'buddhist',
             'hindu' => 'hindu', 'konghucu' => 'konghucu',
         ];
 
