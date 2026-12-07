@@ -825,8 +825,8 @@ Perilaku siswa dalam mengikuti aturan, menunjukkan kemandirian, bertanggung jawa
 
         <tr>
             <td></td>
-            <td>The student’s ability to communicate appropriately in English during classroom activities.<br><br><i>
-            Kemampuan siswa untuk berkomunikasi secara tepat dalam bahasa Inggris selama kegiatan di kelas.</i></td>
+            The student’s ability to communicate appropriately in English during classroom activities, to prepare learning materials, and to maintain an organized personal and learning environment.<br><br><i>
+                        Kemampuan siswa untuk berkomunikasi secara tepat dalam bahasa Inggris selama kegiatan di kelas, menyiapkan materi pembelajaran, serta menjaga keteraturan lingkungan pribadi dan lingkungan belajarnya.</i></td>
             <td colspan="2"><?= $desc4 ?></td>
         </tr>
 
