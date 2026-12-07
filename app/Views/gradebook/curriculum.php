@@ -120,16 +120,35 @@
             // CT3 COLUMNS (only when this subject actually has ct3)
             // =====================================================
 
+            // CT3 columns shown when EITHER term has a ct3 value.
             $hasCt3 = false;
 
+            $hasCt3Values = function (array $rows) {
+                foreach ($rows as $scoreRow) {
+                    if (
+                        isset($scoreRow['ct3']) &&
+                        $scoreRow['ct3'] !== null &&
+                        $scoreRow['ct3'] !== ''
+                    ) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+
             foreach ($scores as $scoreRow) {
-                if (
-                    isset($scoreRow['ct3']) &&
-                    $scoreRow['ct3'] !== null &&
-                    $scoreRow['ct3'] !== ''
-                ) {
+                if ($hasCt3Values([$scoreRow])) {
                     $hasCt3 = true;
                     break;
+                }
+            }
+
+            if (!$hasCt3) {
+                foreach ($subjectData['pairedScores'] ?? [] as $scoreRow) {
+                    if ($hasCt3Values([$scoreRow])) {
+                        $hasCt3 = true;
+                        break;
+                    }
                 }
             }
 
@@ -230,78 +249,74 @@
 
                         <thead class="table-light">
 
-                            <tr>
+<tr>
 
-                                <th rowspan="2" class="text-center">
-                                    No
-                                </th>
+    <th rowspan="2" class="text-center">
+        No
+    </th>
 
-                                <th rowspan="2" style="min-width:200px;">
-                                    Student
-                                </th>
+    <th rowspan="2" style="min-width:180px;">
+        Student
+    </th>
 
-                                <th colspan="2" class="text-center">
-                                    Chapter Test 1
-                                </th>
+    <th colspan="<?= $hasCt3 ? 6 : 4 ?>" class="text-center bg-light">
+        <i class="bi bi-journal-arrow-up"></i> Term 1
+    </th>
 
-                                <th colspan="2" class="text-center">
-                                    Chapter Test 2
-                                </th>
+    <th colspan="<?= $hasCt3 ? 6 : 4 ?>" class="text-center" style="background:#dbeafe;">
+        <i class="bi bi-journal-arrow-down"></i> Term 2
+    </th>
 
-                                <?php if ($hasCt3): ?>
+    <th colspan="3" class="text-center bg-light">
+        Individual Project
+    </th>
 
-                                <th colspan="2" class="text-center">
-                                    Chapter Test 3
-                                </th>
+    <th colspan="3" class="text-center" style="background:#fef3c7;">
+        Group Project
+    </th>
 
-                                <?php endif; ?>
+    <th rowspan="2" class="text-center" style="background:#eff6ff;">
+        Average<br>
+        <small class="fw-normal">(T1+T2)</small>
+    </th>
 
-                                <th rowspan="2" class="text-center">
-                                    Individual<br>
-                                    Project
-                                </th>
+    <th rowspan="2" class="text-center" style="background:#eff6ff;">
+        Grade
+    </th>
 
-                                <th rowspan="2" class="text-center">
-                                    Group<br>
-                                    Project
-                                </th>
+</tr>
 
-                            </tr>
+<tr>
 
+    <th class="text-center bg-light">CT1</th>
+    <th class="text-center bg-light">Rem.</th>
+    <th class="text-center bg-light">CT2</th>
+    <th class="text-center bg-light">Rem.</th>
+    <?php if ($hasCt3): ?>
+    <th class="text-center bg-light">CT3</th>
+    <th class="text-center bg-light">Rem.</th>
+    <?php endif; ?>
 
-                            <tr>
+    <th class="text-center" style="background:#dbeafe;">CT1</th>
+    <th class="text-center" style="background:#dbeafe;">Rem.</th>
+    <th class="text-center" style="background:#dbeafe;">CT2</th>
+    <th class="text-center" style="background:#dbeafe;">Rem.</th>
+    <?php if ($hasCt3): ?>
+    <th class="text-center" style="background:#dbeafe;">CT3</th>
+    <th class="text-center" style="background:#dbeafe;">Rem.</th>
+    <?php endif; ?>
 
-                                <th class="text-center">
-                                    CT1
-                                </th>
+    <th class="text-center bg-light">T1</th>
+    <th class="text-center" style="background:#dbeafe;">T2</th>
+    <th class="text-center bg-light">Ave</th>
 
-                                <th class="text-center">
-                                    Rem.
-                                </th>
+    <th class="text-center" style="background:#fef3c7;">T1</th>
+    <th class="text-center" style="background:#fef3c7;">T2</th>
+    <th class="text-center bg-light">Ave</th>
 
-                                <th class="text-center">
-                                    CT2
-                                </th>
+</tr>
 
-                                <th class="text-center">
-                                    Rem.
-                                </th>
-
-                                <?php if ($hasCt3): ?>
-
-                                <th class="text-center">
-                                    CT3
-                                </th>
-
-                                <th class="text-center">
-                                    Rem.
-                                </th>
-
-                                <?php endif; ?>
-
-                            </tr>
-
-                        </thead>
+</thead>
 
 
                         <tbody>
@@ -311,7 +326,7 @@
                             <tr>
 
                                 <td
-                                    colspan="<?= $hasCt3 ? 10 : 8 ?>"
+                                    colspan="<?= $hasCt3 ? 22 : 18 ?>"
                                     class="text-center text-muted"
                                 >
                                     No students found.
@@ -331,6 +346,9 @@
                                 $studentId = $student['id'];
 
                                 $score = $scores[$studentId] ?? [];
+
+                                // Paired (Term 1) raw scores for this student.
+                                $paired = $subjectData['pairedScores'][$studentId] ?? [];
 
 
                                 // =================================================
@@ -386,95 +404,78 @@
                                     </td>
 
 
-                                    <!-- CT1 -->
+<?php
+                                    $scoreCell = function ($value, $showKkmColor = true) use ($kkm) {
+                                        $v = $value ?? null;
+                                        $cls = '';
+                                        if ($showKkmColor && is_numeric($v) && (float) $v < (float) $kkm) {
+                                            $cls = 'text-danger fw-bold';
+                                        }
+                                        return '<td class="text-center ' . $cls . '">' . esc($v ?? '-') . '</td>';
+                                    };
+                                    ?>
 
-                                    <td class="text-center <?= (is_numeric($score['ct1'] ?? null) && ($score['ct1'] < $kkm)) ? 'text-danger fw-bold' : '' ?>">
+                                    <!-- TERM 1 (PAIRED) -->
+<?= $scoreCell($paired['ct1'] ?? null) ?>
+<?= $scoreCell($paired['ct1_remedial'] ?? null) ?>
+<?= $scoreCell($paired['ct2'] ?? null) ?>
+<?= $scoreCell($paired['ct2_remedial'] ?? null) ?>
 
-                                        <?= esc(
-                                            $score['ct1'] ?? '-'
-                                        ) ?>
+<?php if ($hasCt3): ?>
+<?= $scoreCell($paired['ct3'] ?? null) ?>
+<?= $scoreCell($paired['ct3_remedial'] ?? null) ?>
 
+<?php endif; ?>
+
+<!-- TERM 2 (CURRENT) -->
+<?= $scoreCell($score['ct1'] ?? null) ?>
+<?= $scoreCell($score['ct1_remedial'] ?? null) ?>
+<?= $scoreCell($score['ct2'] ?? null) ?>
+<?= $scoreCell($score['ct2_remedial'] ?? null) ?>
+
+<?php if ($hasCt3): ?>
+<?= $scoreCell($score['ct3'] ?? null) ?>
+<?= $scoreCell($score['ct3_remedial'] ?? null) ?>
+
+<?php endif; ?>
+
+<?= $scoreCell($paired['individual_project'] ?? null, false) ?>
+                                    <?= $scoreCell($score['individual_project'] ?? null, false) ?>
+                                    <?php
+                                    $indVals = array_filter([$paired['individual_project'] ?? null, $score['individual_project'] ?? null], function ($v) { return $v !== null && $v !== ''; });
+                                    $indAve = $indVals ? array_sum($indVals) / count($indVals) : null;
+                                    ?>
+                                    <td class="text-center fw-bold bg-light"><?= $indAve === null ? '-' : esc((string) (int) round($indAve)) ?></td>
+
+                                    <!-- GROUP PROJECT T1 | T2 | AVE -->
+                                    <?= $scoreCell($paired['group_project'] ?? null, false) ?>
+                                    <?= $scoreCell($score['group_project'] ?? null, false) ?>
+                                    <?php
+                                    $grpVals = array_filter([$paired['group_project'] ?? null, $score['group_project'] ?? null], function ($v) { return $v !== null && $v !== ''; });
+                                    $grpAve = $grpVals ? array_sum($grpVals) / count($grpVals) : null;
+                                    ?>
+                                    <td class="text-center fw-bold bg-light"><?= $grpAve === null ? '-' : esc((string) (int) round($grpAve)) ?></td>
+
+                                    <?php
+                                    // Per-subject final scores (attached in the controller as
+                                    // $subjectData['finalScores'][student_id] = ['score'=>?, 'grade'=>?]).
+                                    $finalEntry = $subjectData['finalScores'][$studentId] ?? null;
+                                    $finalScore = $finalEntry['score'] ?? null;
+                                    $finalGrade = $finalEntry['grade'] ?? null;
+                                    ?>
+
+                                    <td class="text-center fw-bold" style="background:#eff6ff;">
+                                        <?= $finalScore === null ? '-' : esc((string) round($finalScore)) ?>
                                     </td>
 
-
-                                    <!-- CT1 REMEDIAL -->
-
-                                    <td class="text-center <?= (is_numeric($score['ct1_remedial'] ?? null) && ($score['ct1_remedial'] < $kkm)) ? 'text-danger fw-bold' : '' ?>">
-
-                                        <?= esc(
-                                            $score['ct1_remedial'] ?? '-'
-                                        ) ?>
-
-                                    </td>
-
-
-                                    <!-- CT2 -->
-
-                                    <td class="text-center <?= (is_numeric($score['ct2'] ?? null) && ($score['ct2'] < $kkm)) ? 'text-danger fw-bold' : '' ?>">
-
-                                        <?= esc(
-                                            $score['ct2'] ?? '-'
-                                        ) ?>
-
-                                    </td>
-
-
-                                    <!-- CT2 REMEDIAL -->
-
-                                    <td class="text-center <?= (is_numeric($score['ct2_remedial'] ?? null) && ($score['ct2_remedial'] < $kkm)) ? 'text-danger fw-bold' : '' ?>">
-
-                                        <?= esc(
-                                            $score['ct2_remedial'] ?? '-'
-                                        ) ?>
-
-                                    </td>
-
-
-                                    <?php if ($hasCt3): ?>
-
-                                    <!-- CT3 -->
-
-                                    <td class="text-center <?= (is_numeric($score['ct3'] ?? null) && ($score['ct3'] < $kkm)) ? 'text-danger fw-bold' : '' ?>">
-
-                                        <?= esc(
-                                            $score['ct3'] ?? '-'
-                                        ) ?>
-
-                                    </td>
-
-
-                                    <!-- CT3 REMEDIAL -->
-
-                                    <td class="text-center <?= (is_numeric($score['ct3_remedial'] ?? null) && ($score['ct3_remedial'] < $kkm)) ? 'text-danger fw-bold' : '' ?>">
-
-                                        <?= esc(
-                                            $score['ct3_remedial'] ?? '-'
-                                        ) ?>
-
-                                    </td>
-
-                                    <?php endif; ?>
-
-
-                                    <!-- INDIVIDUAL PROJECT -->
-
-                                    <td class="text-center <?= (is_numeric($score['individual_project'] ?? null) && ($score['individual_project'] < $kkm)) ? 'text-danger fw-bold' : '' ?>">
-
-                                        <?= esc(
-                                            $score['individual_project'] ?? '-'
-                                        ) ?>
-
-                                    </td>
-
-
-                                    <!-- GROUP PROJECT -->
-
-                                    <td class="text-center <?= (is_numeric($score['group_project'] ?? null) && ($score['group_project'] < $kkm)) ? 'text-danger fw-bold' : '' ?>">
-
-                                        <?= esc(
-                                            $score['group_project'] ?? '-'
-                                        ) ?>
-
+                                    <td class="text-center">
+                                        <?php if ($finalGrade !== null): ?>
+                                            <span class="badge text-white <?= $finalGrade === 'A' ? 'bg-success' : ($finalGrade === 'B' ? 'bg-primary' : ($finalGrade === 'C' ? 'bg-warning text-dark' : 'bg-danger')) ?>">
+                                                <?= esc($finalGrade) ?>
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="text-muted">-</span>
+                                        <?php endif; ?>
                                     </td>
 
                                 </tr>

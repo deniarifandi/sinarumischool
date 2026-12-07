@@ -84,9 +84,12 @@ class Autoload extends AutoloadConfig
      * Prototype:
      *   $helpers = [
      *       'form',
+     *       'gradebook',
      *   ];
      *
      * @var list<string>
      */
-    public $helpers = [];
+    public $helpers = [
+        'gradebook',
+    ];
 }

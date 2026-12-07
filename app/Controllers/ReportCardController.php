@@ -1008,84 +1008,20 @@ class ReportCardController extends BaseController
      */
     private function computeFinalScore(array $rows, array $gbTermMap = []): ?float
     {
-        $ctByTerm   = [];   // term_id => list of effective CT values
-        $indValues  = [];
-        $grpValues  = [];
-
-        foreach ($rows as $row) {
-            $termKey = $gbTermMap[(int) ($row['gradebook_id'] ?? 0)] ?? 0;
-
-            foreach (['ct1', 'ct2', 'ct3'] as $cell) {
-                $ct       = $row[$cell] ?? null;
-                $remedial = $row[$cell . '_remedial'] ?? null;
-
-                $effective = null;
-
-                if ($ct !== null && $ct !== '') {
-                    $effective = (float) $ct;
-                }
-
-                if ($remedial !== null && $remedial !== '') {
-                    $remedialCapped = min((float) $remedial, 75.0);
-                    $effective = ($effective === null)
-                        ? $remedialCapped
-                        : max($effective, $remedialCapped);
-                }
-
-                if ($effective !== null) {
-                    $ctByTerm[$termKey][] = $effective;
-                }
-            }
-
-            if (isset($row['individual_project']) && $row['individual_project'] !== '' && $row['individual_project'] !== null) {
-                $indValues[] = (float) $row['individual_project'];
-            }
-            if (isset($row['group_project']) && $row['group_project'] !== '' && $row['group_project'] !== null) {
-                $grpValues[] = (float) $row['group_project'];
-            }
-        }
-
-        // one equally-weighted CT component per term
-        ksort($ctByTerm);
-        $components = [];
-        foreach ($ctByTerm as $ctCells) {
-            if ($ctCells) {
-                $components[] = array_sum($ctCells) / count($ctCells);
-            }
-        }
-
-        if ($indValues) {
-            $components[] = array_sum($indValues) / count($indValues);
-        }
-        if ($grpValues) {
-            $components[] = array_sum($grpValues) / count($grpValues);
-        }
-
-        if (!$components) {
-            return null;
-        }
-
-        return array_sum($components) / count($components);
+        // Single implementation shared with GradebookController (curriculum page).
+        return gbk_final_score($rows, $gbTermMap);
     }
 
     /**
      * Letter grade from a numeric score.
      * A (91-100), B (83-90), C (75-82), D (<=74).
+     *
+     * Delegates to the shared helper so the report card, the gradebook
+     * even-term tab and the curriculum page all grade identically
+     * (rounded first, so fractional finals like 90.5 grade correctly).
      */
     private function letterGrade(float $score): ?string
     {
-        if ($score >= 91 && $score <= 100) {
-            return 'A';
-        }
-        if ($score >= 83 && $score <= 90) {
-            return 'B';
-        }
-        if ($score >= 75 && $score <= 82) {
-            return 'C';
-        }
-        if ($score <= 74) {
-            return 'D';
-        }
-        return null;
+        return gbk_letter_grade($score);
     }
 }

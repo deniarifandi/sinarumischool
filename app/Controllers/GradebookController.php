@@ -1402,6 +1402,137 @@ class GradebookController extends BaseController
         }
     }
 
+    // ============================================================
+    // PAIRED TERM (Term 1) SCORES — for the verification detail columns
+    // (CT1/Rem/CT2/Rem + Individual/Group project T1 raw values)
+    // ============================================================
+
+    // Preload all gradebooks (any term) for this class so we can pair by subject.
+    // Must be defined BEFORE the paired-term block that iterates it.
+    $allGradebooks = $this->gradebookModel
+        ->where('class_id', $classId)
+        ->findAll();
+
+    // Map: term_id => its paired term within the same semester.
+    $pairedTermMap = [];
+    $allTermRows = $this->termModel
+        ->select('terms.id, terms.semester_id')
+        ->orderBy('terms.semester_id', 'ASC')
+        ->orderBy('terms.start_date', 'ASC')
+        ->findAll();
+    $semesterTermsAll = [];
+    foreach ($allTermRows as $t) {
+        $semesterTermsAll[(int) $t['semester_id']][] = (int) $t['id'];
+    }
+    foreach ($semesterTermsAll as $ids) {
+        if (count($ids) < 2) {
+            continue;
+        }
+        $pairedTermMap[$ids[0]] = $ids[1];
+        $pairedTermMap[$ids[1]] = $ids[0];
+    }
+
+    // Gradebook ids for the paired term, per subject (for this class).
+    $pairedGbBySubject = [];
+    foreach ($allGradebooks as $gb) {
+        $t = (int) $gb['term_id'];
+        if (($pairedTermMap[$t] ?? null) === (int) $termId) {
+            $pairedGbBySubject[(int) $gb['subject_id']][] = (int) $gb['id'];
+        }
+    }
+
+    $pairedScoresBySubject = [];
+    $allPairedGbIds = [];
+    foreach ($pairedGbBySubject as $gbIds) {
+        $allPairedGbIds = array_merge($allPairedGbIds, $gbIds);
+    }
+    $allPairedGbIds = array_values(array_unique($allPairedGbIds));
+
+    // gb_id => subject_id for the paired gradebooks.
+    $pairedGbToSubject = [];
+    foreach ($pairedGbBySubject as $sid => $gids) {
+        foreach ($gids as $gid) {
+            $pairedGbToSubject[$gid] = (int) $sid;
+        }
+    }
+
+    if (!empty($allPairedGbIds)) {
+        $rawPaired = $this->gradebookScoreModel
+            ->whereIn('gradebook_id', $allPairedGbIds)
+            ->findAll();
+
+        foreach ($rawPaired as $score) {
+            $gbId = (int) $score['gradebook_id'];
+            $subjectId = $pairedGbToSubject[$gbId] ?? null;
+            if ($subjectId !== null) {
+                $pairedScoresBySubject[$subjectId][$score['student_id']] = $score;
+            }
+        }
+    }
+
+
+    // ============================================================
+    // VERIFICATION: FINAL SCORE PER STUDENT + SUBJECT
+    // Computed with the SAME formula as the gradebook even-term tab
+    // (`_tab_ct_even.php` -> recomputeRow()) and the report card
+    // (`ReportCardController::computeFinalScore()`), via the shared helper.
+    // ============================================================
+
+    $gbBySubject = [];
+    $gbTermMap = [];
+    foreach ($allGradebooks as $gb) {
+        $gbBySubject[(int) $gb['subject_id']][] = $gb;
+        $gbTermMap[(int) $gb['id']] = (int) $gb['term_id'];
+    }
+
+    // Only the terms actually used by the requested term's gradebooks.
+    $usedGbIds = array_column($gradebooks, 'id');
+    $pairedGbIds = [];
+    foreach ($allGradebooks as $gb) {
+        if (isset($pairedTermMap[(int) $gb['term_id']])
+            && $pairedTermMap[(int) $gb['term_id']] === (int) $termId) {
+            $pairedGbIds[] = (int) $gb['id'];
+        }
+    }
+    $allUsedIds = array_values(array_unique(array_merge($usedGbIds, $pairedGbIds)));
+
+    $scoresAll = [];
+    if (!empty($allUsedIds)) {
+        $rawAll = $this->gradebookScoreModel
+            ->whereIn('gradebook_id', $allUsedIds)
+            ->findAll();
+        foreach ($rawAll as $score) {
+            $scoresAll[$score['gradebook_id']][$score['student_id']] = $score;
+        }
+    }
+
+    // finalScores[subject_id][student_id] = ['score'=>?float,'grade'=>?string]
+    $finalScores = [];
+    foreach ($gbBySubject as $subjectId => $gbs) {
+        $subjectGbs = array_values(array_filter($gbs, function ($gb) use ($termId, $pairedTermMap) {
+            $t = (int) $gb['term_id'];
+            // Keep the requested term and its paired term.
+            return $t === (int) $termId || ($pairedTermMap[$t] ?? null) === (int) $termId;
+        }));
+
+        if (!$subjectGbs) {
+            continue;
+        }
+
+        foreach ($students as $student) {
+            $sid = (int) $student['id'];
+            $rows = [];
+            foreach ($subjectGbs as $member) {
+                if (isset($scoresAll[$member['id']][$sid])) {
+                    $rows[] = $scoresAll[$member['id']][$sid];
+                }
+            }
+            $finalScores[(int) $subjectId][$sid] = [
+                'score' => gbk_final_score($rows, $gbTermMap),
+            ];
+        }
+    }
+
 
     // ============================================================
     // SUBJECT + SCORE DATA
@@ -1421,9 +1552,29 @@ class GradebookController extends BaseController
             'scores'    => $gradebook
                 ? ($scores[$gradebook['id']] ?? [])
                 : [],
+
+            // Paired (Term 1) raw scores for detail columns.
+            'pairedScores' => $pairedScoresBySubject[$subject['id']] ?? [],
+
             'objectives'      => $objectivesBySubject[$subject['id']] ?? [],
             'objectiveScores' => $objectiveScores[$subject['id']] ?? [],
         ];
+    }
+
+
+    // Attach final score + letter grade to each subject entry.
+    foreach ($subjectGrades as $idx => $item) {
+        $subjectId = (int) $item['subject']['id'];
+        $perStudent = [];
+        foreach ($students as $student) {
+            $sid = (int) $student['id'];
+            $entry = $finalScores[$subjectId][$sid] ?? ['score' => null];
+            $perStudent[$sid] = [
+                'score' => $entry['score'],
+                'grade' => gbk_letter_grade($entry['score']),
+            ];
+        }
+        $subjectGrades[$idx]['finalScores'] = $perStudent;
     }
 
 
