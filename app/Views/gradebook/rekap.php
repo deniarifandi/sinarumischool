@@ -71,11 +71,11 @@ $logoUrl = base_url('logo mli.png');
             background: #fff !important;
         }
         /* Remove the scroll/height cap so all rows print. */
-        #rekapTableWrap {
-            max-height: none !important;
-            overflow: visible !important;
-            border: 0 !important;
-        }
+                #rekapTableWrap {
+                    max-height: none !important;
+                    overflow: visible !important;
+                    border: 0 !important;
+                }
         .glass-card {
             box-shadow: none !important;
             border: 0 !important;
@@ -95,6 +95,62 @@ $logoUrl = base_url('logo mli.png');
         thead {
             display: table-header-group;
         }
+    }
+</style>
+
+<style>
+    /* Sticky header: the subject-name row stays pinned while scrolling the table.
+       The names column can be hidden with the "Sembunyikan Nama" button. */
+    #rekapTableWrap {
+        scroll-behavior: auto;
+    }
+    #rekapTableWrap table {
+        min-width: 100%;
+    }
+    #rekapTableWrap thead th {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: #edf1f5; /* solid, not translucent: names must not bleed through */
+        box-shadow: inset 0 -1px 0 #aeb8c2;
+        white-space: nowrap;
+        text-align: center;
+        vertical-align: middle;
+    }
+    /* First two columns also stay put when scrolling sideways (and stack above the header). */
+    #rekapTableWrap thead th:first-child {
+        left: 0;
+        z-index: 7;
+        background: #edf1f5;
+    }
+    #rekapTableWrap thead th:nth-child(2) {
+        left: 50px;
+        z-index: 7;
+        background: #edf1f5;
+        text-align: left;
+    }
+    /* Hidden-names mode: empty, non-selectable name cells */
+    #rekapTableWrap.table-names-hidden th:nth-child(2),
+    #rekapTableWrap.table-names-hidden td:nth-child(2) {
+        position: sticky;
+        left: 50px;
+        width: 0 !important;
+        min-width: 0 !important;
+        max-width: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        overflow: hidden;
+        color: transparent !important;
+        background: transparent !important;
+        text-shadow: none !important;
+        font-size: 0;
+    }
+    #rekapTableWrap.table-names-hidden thead th:nth-child(2) {
+        left: 0;
+        background: #edf1f5;
+    }
+    #rekapTableWrap.table-names-hidden tbody tr:hover td:nth-child(2) {
+        background: transparent !important;
     }
 </style>
 
@@ -173,11 +229,14 @@ $logoUrl = base_url('logo mli.png');
     </div>
 
     <div class="mt-3 d-flex gap-2 no-print">
-        <a href="<?= base_url('gradebook/curriculum') . '?' . http_build_query([
-            'class_id' => $class['id'] ?? null,
-            'academic_year_id' => $academicYear['id'] ?? null,
-            'term_id' => $term['id'] ?? null,
-        ]) ?>" class="btn btn-outline-secondary rounded-pill px-4">
+            <button type="button" id="btnToggleNames" class="btn btn-outline-secondary rounded-pill px-4" onclick="toggleRekapNames()">
+                <i class="bi bi-eye-slash me-1"></i> Sembunyikan Nama
+            </button>
+            <a href="<?= base_url('gradebook/curriculum') . '?' . http_build_query([
+                'class_id' => $class['id'] ?? null,
+                'academic_year_id' => $academicYear['id'] ?? null,
+                'term_id' => $term['id'] ?? null,
+            ]) ?>" class="btn btn-outline-secondary rounded-pill px-4">
             <i class="bi bi-arrow-left me-1"></i> Kembali ke Curriculum
         </a>
         <button type="button" class="btn btn-success rounded-pill px-4" onclick="exportRekapExcel()">
@@ -193,6 +252,21 @@ $logoUrl = base_url('logo mli.png');
 </div>
 
 <script>
+// Hide/show the student-name column. The IDs are kept in the DOM (screenshots /
+// records), only the visible cell is collapsed, so Excel export still has names.
+function toggleRekapNames() {
+    const wrap = document.getElementById('rekapTableWrap');
+    const btn  = document.getElementById('btnToggleNames');
+    if (!wrap || !btn) { return; }
+
+    const hidden = wrap.classList.toggle('table-names-hidden');
+    btn.innerHTML = hidden
+        ? '<i class="bi bi-eye me-1"></i> Tampilkan Nama'
+        : '<i class="bi bi-eye-slash me-1"></i> Sembunyikan Nama';
+    btn.classList.toggle('btn-primary', hidden);
+    btn.classList.toggle('btn-outline-secondary', !hidden);
+}
+
 function exportRekapExcel() {
     if (typeof XLSX === 'undefined') {
         alert('Library Excel belum dimuat.');
