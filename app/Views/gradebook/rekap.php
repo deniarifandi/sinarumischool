@@ -39,6 +39,58 @@ $semesterName = 'Semester 1';
 $schoolName = 'SD My Little Island Malang';
 $logoUrl = base_url('logo mli.png');
 
+// Nilai di bawah 75 ditandai merah di rekap.
+function rekapScoreCell($score, $isOverall = false)
+{
+    $cls = 'text-center' . ($isOverall ? ' fw-bold' : '');
+    $style = [];
+    if ($isOverall) { $style[] = 'background:#eff6ff'; }
+
+    if ($score === null) {
+        return '<td class="' . $cls . '"' . ($style ? ' style="' . implode('; ', $style) . '"' : '') . '>-</td>';
+    }
+
+    $rounded = (int) round($score);
+    if ($rounded < 75) {
+        $style[] = 'color:#c62828';
+        $style[] = 'font-weight:700';
+        if ($isOverall) { $style[] = 'background:#fdecea !important'; }
+    }
+
+    $attr = $style ? ' style="' . implode('; ', $style) . '"' : '';
+    return '<td class="' . $cls . '"' . $attr . '>' . $rounded . '</td>';
+}
+
+// Rata-rata kelas satu kolom: null bila semua kosong.
+function rekapClassAverage(array $scores)
+{
+    $valid = array_filter($scores, static fn ($v) => $v !== null);
+    if (empty($valid)) { return null; }
+    return (float) (array_sum($valid) / count($valid));
+}
+
+// Satu sel footer rata-rata kelas.
+function rekapAverageCell($average, $isOverall = false)
+{
+    $cls = 'text-center' . ($isOverall ? ' fw-bold' : '');
+    $style = [];
+    if ($isOverall) { $style[] = 'background:#e2e8f0'; }
+
+    if ($average === null) {
+        return '<td class="' . $cls . '"' . ($style ? ' style="' . implode('; ', $style) . '"' : '') . '>-</td>';
+    }
+
+    $value = (int) round($average);
+    if ($value < 75) {
+        $style[] = 'color:#c62828';
+        $style[] = 'font-weight:700';
+        if ($isOverall) { $style[] = 'background:#fdecea !important'; }
+    }
+
+    $attr = $style ? ' style="' . implode('; ', $style) . '"' : '';
+    return '<td class="' . $cls . '"' . $attr . '>' . $value . '</td>';
+}
+
 ?>
 
 <style>
@@ -129,35 +181,39 @@ $logoUrl = base_url('logo mli.png');
         background: #edf1f5;
         text-align: left;
     }
-    /* Hidden-names mode: empty, non-selectable name cells */
-    #rekapTableWrap.table-names-hidden th:nth-child(2),
+    /* Hidden names: the column stays (width/alignment intact) and shows dots. */
     #rekapTableWrap.table-names-hidden td:nth-child(2) {
+        letter-spacing: 0.35em;
+        color: #334155;
+    }
+    #rekapTableWrap.table-names-hidden td:nth-child(2) .dots-mask {
+        letter-spacing: 0.35em;
+    }
+    /* Floating class-average row: pinned to the bottom of the scroll area while
+       you scroll up/down through the students. */
+    #rekapTableWrap tfoot.rekap-average-foot {
         position: sticky;
-        left: 50px;
-        width: 0 !important;
-        min-width: 0 !important;
-        max-width: 0 !important;
-        padding: 0 !important;
-        border: 0 !important;
-        overflow: hidden;
-        color: transparent !important;
-        background: transparent !important;
-        text-shadow: none !important;
-        font-size: 0;
+        bottom: 0;
+        z-index: 6;
+        background: #e2e8f0; /* solid: student rows must not show through */
+        box-shadow: 0 -1px 0 #aeb8c2;
     }
-    #rekapTableWrap.table-names-hidden thead th:nth-child(2) {
-        left: 0;
-        background: #edf1f5;
+    #rekapTableWrap tfoot.rekap-average-foot th,
+    #rekapTableWrap tfoot.rekap-average-foot td {
+        background: transparent !important; /* keep the row background from the tr */
+        font-size: 0.8rem;
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
     }
-    #rekapTableWrap.table-names-hidden tbody tr:hover td:nth-child(2) {
-        background: transparent !important;
+    #rekapTableWrap tfoot.rekap-average-foot tr {
+        background: #e2e8f0;
     }
 </style>
 
 <div id="rekapContent" class="container-fluid px-0 py-3">
 
     <!-- TOOLBAR: sits above the title/header so it is always the first thing on screen -->
-    <div class="d-flex gap-2 mb-3 no-print">
+    <div class="d-flex gap-2 mb-3 no-print flex-wrap">
         <button type="button" id="btnToggleNames" class="btn rounded-pill px-4 fw-semibold shadow-sm" style="background-color:#c62828; border-color:#c62828; color:#fff; font-size:0.95rem; padding-top:.5rem; padding-bottom:.5rem; min-width:215px;" onclick="toggleRekapNames()">
             <i class="bi bi-eye-slash me-1"></i> Sembunyikan Nama
         </button>
@@ -191,6 +247,26 @@ $logoUrl = base_url('logo mli.png');
     <?php else: ?>
 
     <div id="rekapTableWrap" class="table-responsive" style="max-height:75vh; overflow:auto;">
+        <?php
+        // Rata-rata kelas per kolom subject + overall.
+        $classColumnAverages = [];
+        foreach ($subjectColumns as $col) {
+            $values = [];
+            foreach ($students as $row) {
+                $map = [];
+                foreach ($row['subjects'] as $s) { $map[$s['subject']] = $s['score']; }
+                $v = $map[$col['name']] ?? null;
+                if ($v !== null) { $values[] = (float) $v; }
+            }
+            $classColumnAverages[$col['name']] = rekapClassAverage($values);
+        }
+        $overallValues = [];
+        foreach ($students as $row) {
+            if ($row['overall'] !== null) { $overallValues[] = (float) $row['overall']; }
+        }
+        $classOverallAverage = rekapClassAverage($overallValues);
+        ?>
+
         <table class="table table-sm table-bordered align-middle text-center mb-0">
             <thead class="table-light">
                 <tr>
@@ -222,16 +298,21 @@ $logoUrl = base_url('logo mli.png');
                             <?php
                             $score = $scoreMap[$col['name']] ?? null;
                             ?>
-                            <td class="text-center">
-                                <?= $score === null ? '-' : esc((string) (int) round($score)) ?>
-                            </td>
+                            <?= rekapScoreCell($score) ?>
                         <?php endforeach; ?>
-                        <td class="text-center fw-bold" style="background:#eff6ff;">
-                            <?= $row['overall'] === null ? '-' : esc((string) (int) round($row['overall'])) ?>
-                        </td>
+                        <?= rekapScoreCell($row['overall'], true) ?>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
+            <tfoot class="rekap-average-foot">
+                <tr class="rekap-class-average">
+                    <th colspan="2" class="text-end pe-3 fw-semibold">Rata-rata Kelas</th>
+                    <?php foreach ($subjectColumns as $col): ?>
+                        <?= rekapAverageCell($classColumnAverages[$col['name']] ?? null) ?>
+                    <?php endforeach; ?>
+                    <?= rekapAverageCell($classOverallAverage, true) ?>
+                </tr>
+            </tfoot>
         </table>
     </div>
 
@@ -256,23 +337,63 @@ $logoUrl = base_url('logo mli.png');
 </div>
 
 <script>
-// Hide/show the student-name column. The IDs are kept in the DOM (screenshots /
-// records), only the visible cell is collapsed, so Excel export still has names.
+// True while the original name markup is still parked in data-plainName.
+// Uses Object.prototype.hasOwnProperty: DOMStringMap deletes can leave a key
+// present with an undefined value, which would silently skip the restore.
+function hasPlainName(td) {
+    return td.dataset && Object.prototype.hasOwnProperty.call(td.dataset, 'plainName');
+}
+
+// Mask the name column with dots (or collapse it); the real text stays in
+// data-plain so Excel export and copy still get the original names.
+function maskNameColumn() {
+    const wrap = document.getElementById('rekapTableWrap');
+    if (!wrap) { return; }
+    wrap.querySelectorAll('tbody tr').forEach(tr => {
+        const td = tr.children[1];
+        if (!td || hasPlainName(td)) { return; }
+        td.dataset.plainName = td.innerHTML;
+        td.innerHTML = '<span class="dots-mask">&bull;&bull;&bull;&bull;&bull;&bull;</span>';
+    });
+}
+
+function restoreNameColumn() {
+    const wrap = document.getElementById('rekapTableWrap');
+    if (!wrap) { return; }
+    wrap.querySelectorAll('tbody tr').forEach(tr => {
+        const td = tr.children[1];
+        if (td && hasPlainName(td)) {
+            td.innerHTML = td.dataset.plainName;
+            delete td.dataset.plainName;
+        }
+    });
+}
+
 function toggleRekapNames() {
     const wrap = document.getElementById('rekapTableWrap');
     const btn  = document.getElementById('btnToggleNames');
     if (!wrap || !btn) { return; }
 
-    const hidden = wrap.classList.toggle('table-names-hidden');
+    const hidden = !wrap.classList.contains('table-names-hidden');
+    wrap.classList.toggle('table-names-hidden', hidden);
     btn.innerHTML = hidden
         ? '<i class="bi bi-eye me-1"></i> Tampilkan Nama'
         : '<i class="bi bi-eye-slash me-1"></i> Sembunyikan Nama';
+    if (hidden) {
+        maskNameColumn();
+    } else {
+        restoreNameColumn();
+    }
     // Filled red while hiding, white with red border while showing.
     btn.style.background = hidden ? '#c62828' : '#ffffff';
     btn.style.color = hidden ? '#ffffff' : '#c62828';
     btn.style.borderColor = '#c62828';
 }
 
+// Blur the whole table to dots (like a password field), or reveal it again.
+// - hides every data cell's text but keeps widths/alignment/grid intact
+// - does NOT touch the header row, so column labels stay readable
+// - values stay in the DOM for Excel export / copy; they are only hidden visually
 function exportRekapExcel() {
     if (typeof XLSX === 'undefined') {
         alert('Library Excel belum dimuat.');
