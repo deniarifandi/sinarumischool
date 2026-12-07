@@ -1685,6 +1685,167 @@ class GradebookController extends BaseController
     ]);
 }
 
+    // ============================================================
+    // REKAPITULASI NILAI AKHIR (SEMESTER)
+    // Class-wide summary: no | nama | per-subject final average
+    // (T1+T2) | rata-rata overall. Only meaningful for a second term.
+    // ============================================================
+    public function rekap()
+    {
+        $classId        = (int) ($this->request->getGet('class_id') ?? 0);
+        $academicYearId = (int) ($this->request->getGet('academic_year_id') ?? 0);
+        $termId         = (int) ($this->request->getGet('term_id') ?? 0);
+
+        $class = $this->classModel
+            ->select('classes.*, grades.grade_name, grades.division_id')
+            ->join('grades', 'grades.id = classes.grade')
+            ->where('classes.id', $classId)
+            ->first();
+
+        if (!$class) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Kelas tidak ditemukan.');
+        }
+
+        $term = $this->termModel->find($termId);
+        if (!$term) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Term tidak ditemukan.');
+        }
+
+        // Semester 1 = current term + its paired term (T1) in the same semester.
+        $pairedTerm = null;
+        if (!empty($term['semester_id'])) {
+            $pairedTerm = $this->termModel
+                ->where('semester_id', $term['semester_id'])
+                ->where('id !=', $termId)
+                ->orderBy('number', 'ASC')
+                ->first();
+        }
+
+        $termIds = array_values(array_unique(array_filter([
+            (int) $termId,
+            $pairedTerm ? (int) $pairedTerm['id'] : null,
+        ])));
+
+        $students = $this->studentModel
+            ->where('class_id', $classId)
+            ->where('deleted_at', null)
+            ->orderBy('name', 'ASC')
+            ->findAll();
+
+        // Subjects for this division (with code, used as the rekap column header).
+        $subjects = $this->subjectModel
+            ->select('id, subject_code, subject_name')
+            ->where('division_id', $class['division_id'])
+            ->where('deleted_at', null)
+            ->orderBy('subject_name', 'ASC')
+            ->findAll();
+
+        // Gradebooks for this class across the semester terms.
+        $gradebooks = $this->gradebookModel
+            ->where('class_id', $classId)
+            ->whereIn('term_id', $termIds)
+            ->findAll();
+
+        $gbTermMap = [];
+        $gbIdsBySubject = [];
+        foreach ($gradebooks as $gb) {
+            $gbTermMap[(int) $gb['id']] = (int) $gb['term_id'];
+            $gbIdsBySubject[(int) $gb['subject_id']][] = (int) $gb['id'];
+        }
+
+        // All scores for those gradebooks, grouped by subject then student.
+        $scoresBySubjectStudent = [];
+        $allGbIds = array_keys($gbTermMap);
+        if ($allGbIds) {
+            $allScores = $this->gradebookScoreModel
+                ->whereIn('gradebook_id', $allGbIds)
+                ->findAll();
+            foreach ($allScores as $score) {
+                $gbId = (int) $score['gradebook_id'];
+                $sid = (int) $score['student_id'];
+                foreach ($gbIdsBySubject as $subjectId => $ids) {
+                    if (in_array($gbId, $ids, true)) {
+                        $scoresBySubjectStudent[$subjectId][$sid][] = $score;
+                        break;
+                    }
+                }
+            }
+        }
+
+        $religionMap = [
+            'islam' => 'islam', 'christian' => 'christian', 'kristen' => 'christian',
+            'catholic' => 'catholic', 'katolik' => 'catholic',
+            'buddhist' => 'buddhist', 'budha' => 'buddhist',
+            'hindu' => 'hindu', 'konghucu' => 'konghucu',
+        ];
+
+        $rows = [];
+        foreach ($students as $student) {
+            $studentReligionRaw = strtolower(trim($student['murid_agama'] ?? ''));
+            $studentReligion = $religionMap[$studentReligionRaw] ?? null;
+
+            $subjectAverages = [];
+            $overallValues = [];
+
+            foreach ($subjects as $subject) {
+                $subjectName = trim($subject['subject_name'] ?? '');
+
+                // Religion-subject filter (only show the matching religion subject).
+                if (preg_match('/^Religion\s*:\s*(.+)$/i', $subjectName, $m)) {
+                    $subjectReligion = $religionMap[strtolower(trim($m[1]))] ?? null;
+                    if (!$studentReligion || $subjectReligion !== $studentReligion) {
+                        continue;
+                    }
+                }
+
+                $subjectId = (int) $subject['id'];
+                $final = null;
+                if (!empty($gbIdsBySubject[$subjectId])
+                    && !empty($scoresBySubjectStudent[$subjectId][$student['id']])) {
+                    $final = gbk_final_score(
+                        $scoresBySubjectStudent[$subjectId][$student['id']],
+                        $gbTermMap
+                    );
+                }
+
+                $subjectAverages[] = [
+                    'subject'    => $subjectName,
+                    'subjectCode' => $subject['subject_code'] ?? null,
+                    'score'      => $final,
+                ];
+                if ($final !== null) {
+                    $overallValues[] = $final;
+                }
+            }
+
+            $overall = $overallValues ? array_sum($overallValues) / count($overallValues) : null;
+
+            $rows[] = [
+                'student'  => $student,
+                'subjects' => $subjectAverages,
+                'overall'  => $overall,
+            ];
+        }
+
+        // Academic year name for the header.
+        $academicYear = null;
+        if (!empty($term['semester_id'])) {
+            $sem = $this->semesterModel->find($term['semester_id']);
+            if ($sem) {
+                $academicYear = $this->academicYearModel->find($sem['academic_year_id']);
+            }
+        }
+
+        return view('gradebook/rekap', [
+            'class'        => $class,
+            'term'         => $term,
+            'pairedTerm'   => $pairedTerm,
+            'termIds'      => $termIds,
+            'students'     => $rows,
+            'academicYear' => $academicYear,
+        ]);
+    }
+
 //     public function curriculum()
 // {
 //     $divisionId        = $this->request->getGet('division');

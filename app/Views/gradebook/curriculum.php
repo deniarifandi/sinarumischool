@@ -78,6 +78,19 @@
                  <button type="button" onclick="exportGradebookToExcel()" class="btn btn-success rounded-pill px-4">
                     <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
                 </button>
+
+<?php if (!empty($hasPairedTerm)): ?>
+                <a
+                    href="<?= base_url('gradebook/rekap') . '?' . http_build_query([
+                        'class_id'        => $classId,
+                        'academic_year_id' => $academicYearId,
+                        'term_id'         => $termId,
+                    ]) ?>"
+                    class="btn btn-warning rounded-pill px-4"
+                >
+                    <i class="bi bi-calculator me-1"></i> Rekap
+                </a>
+<?php endif; ?>
             </div>
 
         </div>

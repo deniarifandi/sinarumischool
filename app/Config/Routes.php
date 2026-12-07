@@ -340,6 +340,7 @@ $routes->post('gradebook/objective-save', 'GradebookController::saveObjective', 
 $routes->post('gradebook/objective-add', 'GradebookController::addObjective', ['filter' => 'auth']);
 $routes->post('gradebook/objective-delete/(:num)', 'GradebookController::deleteObjective', ['filter' => 'auth']);
 $routes->get('gradebook/curriculum', 'GradebookController::curriculum', ['filter' => 'auth']);
+$routes->get('gradebook/rekap', 'GradebookController::rekap', ['filter' => 'auth']);
 $routes->get('gradebook/directory', 'StudentDashboardController::directory', ['filter' => 'auth']);
 $routes->get('student/dashboard/(:num)', 'StudentDashboardController::dashboard/$1', ['filter' => 'auth']);
 $routes->post('student/dashboard/(:num)/note', 'StudentDashboardController::saveTermNote/$1', ['filter' => ['auth', 'csrf']]);
