@@ -18,8 +18,8 @@ class SubjectController extends BaseController
         $divisionId = (int) $this->request->getGet('division');
 
         $subjects = $divisionId
-            ? $this->subjectModel->where('division_id', $divisionId)->findAll()
-            : $this->subjectModel->findAll();
+            ? $this->subjectModel->byDivision($divisionId)
+            : $this->subjectModel->orderBy('sort', 'ASC')->orderBy('subject_name', 'ASC')->findAll();
 
         return view('subject/index', [
             'subjects'   => $subjects,
@@ -59,9 +59,10 @@ class SubjectController extends BaseController
         $data = [
             'division_id'  => $divisionId,
             'subject_code' => trim((string) $this->request->getPost('subject_code')),
-                        'subject_name' => trim((string) $this->request->getPost('subject_name')),
-                        'translate'    => trim((string) $this->request->getPost('translate')),
-                        'description'  => $this->request->getPost('description'),
+            'subject_name' => trim((string) $this->request->getPost('subject_name')),
+            'translate'    => trim((string) $this->request->getPost('translate')),
+            'description'  => $this->request->getPost('description'),
+            'sort'         => (int) $this->request->getPost('sort'),
         ];
 
         if ($data['subject_name'] === '') {

@@ -23,6 +23,17 @@
         </div>
 
         <div class="mb-3">
+            <label class="form-label" for="subject-sort">Sort</label>
+            <input type="number"
+                   id="subject-sort"
+                   name="sort"
+                   class="form-control"
+                   step="1"
+                   value="<?= esc(old('sort', $subject['sort'] ?? 0), 'attr') ?>">
+            <small class="form-text text-white-50">Lower numbers appear first.</small>
+        </div>
+
+        <div class="mb-3">
             <label class="form-label">Subject Name</label>
             <input type="text"
                    name="subject_name"

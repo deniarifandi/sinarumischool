@@ -106,9 +106,30 @@ $religionLabel = $religionMap[$religion] ?? '-';
 
 <body>
 
-<button class="print-button no-print" onclick="window.print()">
-    Print Report
-</button>
+<?php $printPart = $printPart ?? 'all'; ?>
+<?php if ($printPart === 'nilai'): ?>
+<style>
+    /* Print nilai only: hide holistic attachment */
+    .holistic-attachment { display: none !important; }
+</style>
+<?php elseif ($printPart === 'holistic'): ?>
+<style>
+    /* Print lampiran/holistic only: hide main report pages, keep holistic attachment */
+    .report-main { display: none !important; }
+    .holistic-attachment { page-break-before: auto !important; }
+    .holistic-attachment > br { display: none; }
+</style>
+<?php endif; ?>
+
+<div class="no-print" style="position:fixed; top:20px; right:20px; z-index:1000; display:flex; gap:8px; flex-wrap:wrap;">
+    <?php if ($printPart === 'all'): ?>
+        <a href="<?= esc(current_url() . '?' . http_build_query(array_merge($_GET ?? [], ['part' => 'nilai'])), 'attr') ?>" style="padding:10px 16px; background:#1d4ed8; color:#fff; border-radius:6px; text-decoration:none; font-size:13px; font-weight:600;">Print Raport Nilai</a>
+        <a href="<?= esc(current_url() . '?' . http_build_query(array_merge($_GET ?? [], ['part' => 'holistic'])), 'attr') ?>" style="padding:10px 16px; background:#059669; color:#fff; border-radius:6px; text-decoration:none; font-size:13px; font-weight:600;">Print Lampiran (Holistic)</a>
+    <?php endif; ?>
+    <button class="print-button" style="position:static;" onclick="window.print()">
+        <?= $printPart === 'holistic' ? 'Print Lampiran' : ($printPart === 'nilai' ? 'Print Raport Nilai' : 'Print Report') ?>
+    </button>
+</div>
 
 <?php
 // =========================================================
@@ -191,6 +212,7 @@ if ($totalMeetings > 0) {
 $isEvenTerm = in_array((int) ($term['number'] ?? 0), [2, 4], true);
 ?>
 
+<div class="report-main">
 <?php if ($isEvenTerm): ?>
 
 <table class="borderless" style="width:100%;">
@@ -615,11 +637,14 @@ foreach ($subjects as $subject):
 
 </table>
 
+</div>
+
 <!-- ========================================================= -->
 <!-- OBJECTIVE-BASED SCORES (PAGE 2) -->
 <!-- ========================================================= -->
 
-<div style="page-break-before: always;">
+<?php if (($printPart ?? 'all') !== 'nilai'): ?>
+<div class="holistic-attachment" style="page-break-before: always;">
     <br><br><br>
 
     <?php if ($isEvenTerm): ?>
@@ -780,6 +805,7 @@ foreach ($subjects as $subject):
     
     <?php endforeach; ?>
 </div>
+<?php endif; ?>
 
 <br>
 

@@ -254,61 +254,9 @@ class ReportCardController extends BaseController
     $subjects = $this->subjectModel
         ->where('division_id', $class['division_id'])
         ->where('deleted_at', null)
+        ->orderBy('sort', 'ASC')
         ->orderBy('subject_name', 'ASC')
         ->findAll();
-
-    // Urutan subject khusus untuk print report card.
-    // Subject lain yang tidak tercantum tetap ditampilkan setelah urutan ini.
-    $reportCardSubjectOrder = [
-        'esl'            => 1,
-        'english as second language' => 1,
-        'science'        => 2,
-        'socioscience'   => 2,
-        'math'           => 3,
-        'mathematics'    => 3,
-        'religion'       => 4,
-        'religious'      => 4,
-        'pancasila'      => 5,
-        'pendidikan pancasila' => 5,
-        'bahasa indonesia'=> 6,
-        'bahasa indo'    => 6,
-        'ict'            => 7,
-        'information and communication technology' => 7,
-        'chinese'        => 8,
-        'chinese language & culture' => 8,
-        'pe'             => 9,
-        'physical education' => 9,
-        'art'            => 10,
-        'visual art'     => 10,
-    ];
-
-    $subjects = array_values(array_map(
-        static fn (array $subject, int $index): array => $subject + ['_report_card_index' => $index],
-        $subjects,
-        array_keys($subjects)
-    ));
-
-    usort($subjects, static function (array $left, array $right) use ($reportCardSubjectOrder): int {
-        $leftName  = strtolower(trim($left['subject_name'] ?? ''));
-        $rightName = strtolower(trim($right['subject_name'] ?? ''));
-
-        // Religion subjects may be stored as "Religion: Islam", etc.
-        // Semua variasi subject Religion (Religion: Islam, Religion: Budha, dll.)
-        // tetap dikelompokkan pada posisi Religion.
-        $leftKey  = preg_match('/^religion\b/i', $leftName) ? 'religion' : $leftName;
-        $rightKey = preg_match('/^religion\b/i', $rightName) ? 'religion' : $rightName;
-
-        $leftOrder  = $reportCardSubjectOrder[$leftKey] ?? 999;
-        $rightOrder = $reportCardSubjectOrder[$rightKey] ?? 999;
-
-        return ($leftOrder <=> $rightOrder)
-            ?: (($left['_report_card_index'] ?? 0) <=> ($right['_report_card_index'] ?? 0));
-    });
-
-    foreach ($subjects as &$subject) {
-        unset($subject['_report_card_index']);
-    }
-    unset($subject);
 
 
     /*
@@ -486,7 +434,12 @@ class ReportCardController extends BaseController
     |--------------------------------------------------------------------------
     */
 
-    return view('report_card/detail', [
+    $printPart = strtolower(trim((string) ($this->request->getGet('part') ?? ($options['part'] ?? 'all'))));
+    if (!in_array($printPart, ['all', 'nilai', 'holistic'], true)) {
+        $printPart = 'all';
+    }
+
+    $data = [
 
         'student'      => $student,
 
@@ -509,9 +462,81 @@ class ReportCardController extends BaseController
         'teacher'      => $teacher,
 
         'gradebooks'   => $gradebookMap,
+        'printPart'    => $printPart,
 
-    ]);
+    ];
+
+    if (!empty($options['return_html'])) {
+        return view('report_card/detail', $data);
+    }
+
+    return view('report_card/detail', $data);
 }
+
+    /**
+     * Bulk print: show selected students' report cards on one page (iframes).
+     */
+    public function bulkPrint()
+    {
+        $classId = (int) $this->request->getGet('class_id');
+        $termId  = (int) $this->request->getGet('term_id');
+        $ids     = $this->request->getGet('student_ids');
+
+        if (!$classId || !$termId) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('class_id dan term_id wajib diisi.');
+        }
+
+        $class = $this->classModel
+            ->select('classes.*, grades.grade_name, grades.division_id')
+            ->join('grades', 'grades.id = classes.grade')
+            ->where('classes.id', $classId)
+            ->first();
+        if (!$class) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Class tidak ditemukan.');
+        }
+
+        $term = $this->termModel
+            ->select('terms.*, semesters.name as semester_name, semesters.number as semester_number, academic_years.name as academic_year_name')
+            ->join('semesters', 'semesters.id = terms.semester_id')
+            ->join('academic_years', 'academic_years.id = semesters.academic_year_id')
+            ->where('terms.id', $termId)
+            ->first();
+        if (!$term) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Term tidak ditemukan.');
+        }
+
+        if (!is_array($ids)) {
+            $ids = $ids ? [$ids] : [];
+        }
+        $ids = array_values(array_filter(array_map('intval', $ids)));
+
+        if (empty($ids)) {
+            return redirect()->back()->with('error', 'Pilih minimal 1 siswa untuk di-print.');
+        }
+
+        $students = $this->studentModel
+            ->select('id, name, class_id')
+            ->whereIn('id', $ids)
+            ->where('class_id', $classId)
+            ->where('deleted_at', null)
+            ->orderBy('name', 'ASC')
+            ->findAll();
+
+        // Preserve selected order if needed; but easier sort by name (already). 
+        // Also include any missing IDs? no.
+
+        $type = strtolower(trim((string) ($this->request->getGet('type') ?? '')));
+        if (!in_array($type, ['nilai', 'holistic'], true)) {
+            $type = 'nilai';
+        }
+
+        return view('report_card/bulk_print', [
+            'class'    => $class,
+            'term'     => $term,
+            'students' => $students,
+            'type'     => $type,
+        ]);
+    }
 
     /**
      * Manage extracurricular grades for one student in a term.
@@ -719,43 +744,9 @@ class ReportCardController extends BaseController
         $subjects = $this->subjectModel
             ->where('division_id', $class['division_id'])
             ->where('deleted_at', null)
+            ->orderBy('sort', 'ASC')
             ->orderBy('subject_name', 'ASC')
             ->findAll();
-
-        $subjects = array_values(array_map(
-            static fn (array $subject, int $index): array => $subject + ['_report_card_index' => $index],
-            $subjects,
-            array_keys($subjects)
-        ));
-
-        $reportCardSubjectOrder = [
-            'esl' => 1, 'english as second language' => 1,
-            'science' => 2, 'socioscience' => 2,
-            'math' => 3, 'mathematics' => 3,
-            'religion' => 4, 'religious' => 4,
-            'pancasila' => 5, 'pendidikan pancasila' => 5,
-            'bahasa indonesia' => 6, 'bahasa indo' => 6,
-            'ict' => 7, 'information and communication technology' => 7,
-            'chinese' => 8, 'chinese language & culture' => 8,
-            'pe' => 9, 'physical education' => 9,
-            'art' => 10, 'visual art' => 10,
-        ];
-
-        usort($subjects, static function (array $left, array $right) use ($reportCardSubjectOrder): int {
-            $leftName  = strtolower(trim($left['subject_name'] ?? ''));
-            $rightName = strtolower(trim($right['subject_name'] ?? ''));
-            $leftKey   = preg_match('/^religion\\b/i', $leftName) ? 'religion' : $leftName;
-            $rightKey  = preg_match('/^religion\\b/i', $rightName) ? 'religion' : $rightName;
-            $leftOrder  = $reportCardSubjectOrder[$leftKey] ?? 999;
-            $rightOrder = $reportCardSubjectOrder[$rightKey] ?? 999;
-            return ($leftOrder <=> $rightOrder)
-                ?: (($left['_report_card_index'] ?? 0) <=> ($right['_report_card_index'] ?? 0));
-        });
-
-        foreach ($subjects as &$subject) {
-            unset($subject['_report_card_index']);
-        }
-        unset($subject);
 
         // ---- gradebooks for this class across the two terms ----
         $gradebooks = $this->gradebookModel
@@ -873,6 +864,7 @@ class ReportCardController extends BaseController
             ->where('extracurriculars.division_id', $class['division_id'])
             ->where('extracurricular_grades.student_id', $student['id'])
             ->where('extracurricular_grades.term_id', $term['id'])
+            ->where('extracurricular_grades.grade IS NOT NULL', null, false)
             ->where('extracurriculars.is_active', 1)
             ->orderBy('extracurriculars.name', 'ASC')
             ->select('extracurriculars.name, extracurricular_grades.grade')
@@ -973,6 +965,11 @@ class ReportCardController extends BaseController
             ? date('j F Y', strtotime($term['report_date']))
             : date('j F Y');
 
+        $printPart = strtolower(trim((string) ($this->request->getGet('part') ?? 'all')));
+        if (!in_array($printPart, ['all', 'nilai', 'holistic'], true)) {
+            $printPart = 'all';
+        }
+
         return view('report_card/even_term', [
             'student'      => $student,
             'class'        => $class,
@@ -987,6 +984,7 @@ class ReportCardController extends BaseController
             'teacher'      => $teacher,
             'holisticSections' => $holisticSections,
             'reportDate'   => $reportDate,
+            'printPart'    => $printPart,
         ]);
     }
 

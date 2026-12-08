@@ -73,6 +73,44 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
             text-align: left;
         }
 
+        .student-info-table {
+            width: 100%;
+            table-layout: fixed;
+            margin: 12px 0 18px;
+            border: 0;
+        }
+
+        .student-info-table col.info-label-col { width: 18%; }
+        .student-info-table col.info-separator-col { width: 2%; }
+        .student-info-table col.info-value-col { width: 30%; }
+
+        .student-info-table td {
+            border: 0;
+            padding: 3px 7px;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        .student-info-table .info-label {
+            font-weight: bold;
+            white-space: normal;
+        }
+
+        .student-info-table .info-value {
+            overflow-wrap: anywhere;
+        }
+
+        .student-info-table .info-separator {
+            width: 2%;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .student-info-table .info-translation {
+            font-size: 10px;
+            font-style: italic;
+        }
+
         h2, h3 {
             margin: 0;
             padding: 0;
@@ -94,18 +132,51 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
             cursor: pointer;
             z-index: 1000;
         }
+
+        .proficiency-page {
+            page-break-before: always;
+            break-before: page;
+        }
+
+        @media print {
+            .proficiency-page {
+                page-break-before: always !important;
+                break-before: page !important;
+                display: block !important;
+            }
+        }
     </style>
 </head>
 <body>
 
-<button class="print-button no-print" onclick="window.print()">
-    Print Report
-</button>
+<?php $printPart = $printPart ?? 'all'; ?>
+<?php if ($printPart === 'nilai'): ?>
+<style>
+    .holistic-attachment { display: none !important; }
+</style>
+<?php elseif ($printPart === 'holistic'): ?>
+<style>
+    .report-main { display: none !important; }
+    .holistic-attachment { page-break-before: auto !important; }
+    .holistic-attachment > br { display: none; }
+</style>
+<?php endif; ?>
+
+<div class="no-print" style="position:fixed; top:20px; right:20px; z-index:1000; display:flex; gap:8px; flex-wrap:wrap;">
+    <?php if ($printPart === 'all'): ?>
+        <a href="<?= esc(current_url() . '?' . http_build_query(array_merge($_GET ?? [], ['part' => 'nilai'])), 'attr') ?>" style="padding:10px 16px; background:#1d4ed8; color:#fff; border-radius:6px; text-decoration:none; font-size:13px; font-weight:600;">Print Raport Nilai</a>
+        <a href="<?= esc(current_url() . '?' . http_build_query(array_merge($_GET ?? [], ['part' => 'holistic'])), 'attr') ?>" style="padding:10px 16px; background:#059669; color:#fff; border-radius:6px; text-decoration:none; font-size:13px; font-weight:600;">Print Lampiran (Holistic)</a>
+    <?php endif; ?>
+    <button class="print-button" style="position:static;" onclick="window.print()">
+        <?= $printPart === 'holistic' ? 'Print Lampiran' : ($printPart === 'nilai' ? 'Print Raport Nilai' : 'Print Report') ?>
+    </button>
+</div>
 
 <!-- ========================================================= -->
 <!-- HEADER -->
 <!-- ========================================================= -->
 
+<div class="report-main">
 <table class="borderless" style="width:100%;">
     <tr>
         <td style="width:18%; vertical-align:middle; text-align:left; border:0;">
@@ -137,101 +208,46 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
 
 <div style="border-bottom:3px solid #000; margin:8px 0 18px 0;"></div>
 
-<table class="borderless" style="width:100%; table-layout:fixed;">
+<table class="student-info-table">
+    <colgroup>
+        <col class="info-label-col">
+        <col class="info-separator-col">
+        <col class="info-value-col">
+        <col class="info-label-col">
+        <col class="info-separator-col">
+        <col class="info-value-col">
+    </colgroup>
     <tr>
-        <td style="width:39%; white-space:nowrap; padding-right:12px;">
-            <table class="borderless" style="width:100%;">
-                <tr>
-                    <td style="width:120px; white-space:nowrap; text-align:left; font-weight:bold;">
-                        Student's Name&nbsp;&nbsp;
-                    </td>
-                    <td style="width:12px; white-space:nowrap; text-align:left; font-weight:bold;">:</td>
-                    <td style="white-space:nowrap; text-align:left;">
-                        <span style="font-weight:bold;"><?= esc($studentName) ?></span>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="width:120px; white-space:nowrap; text-align:left; font-size:10px; font-style:italic;">
-                        Nama Siswa&nbsp;&nbsp;&nbsp;
-                    </td>
-                    <td style="width:12px; white-space:nowrap; text-align:left; font-size:10px; font-style:italic;">:</td>
-                    <td style="white-space:nowrap; text-align:left; font-size:10px; font-style:italic;">
-                        <?= esc($studentName) ?>
-                    </td>
-                </tr>
-            </table>
-        </td>
-        <td style="width:22%;"></td>
-        <td style="width:39%; white-space:nowrap; text-align:left;">
-            <table class="borderless" style="width:100%;">
-                <tr>
-                    <td style="width:100px; white-space:nowrap; text-align:left; font-weight:bold;">
-                        Semester&nbsp;&nbsp;
-                    </td>
-                    <td style="width:12px; white-space:nowrap; text-align:left; font-weight:bold;">:</td>
-                    <td style="white-space:nowrap; text-align:left;">
-                        <span style="font-weight:bold;"><?= esc($semesterLabel) ?></span>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="width:100px; white-space:nowrap; text-align:left; font-size:10px; font-style:italic;">
-                        Semester&nbsp;&nbsp;&nbsp;
-                    </td>
-                    <td style="width:12px; white-space:nowrap; text-align:left; font-size:10px; font-style:italic;">:</td>
-                    <td style="white-space:nowrap; text-align:left; font-size:10px; font-style:italic;">
-                        <?= esc($semesterLabel) ?>
-                    </td>
-                </tr>
-            </table>
-        </td>
+        <td class="info-label">Student's Name</td>
+        <td class="info-separator">:</td>
+        <td class="info-value"><strong><?= esc($studentName) ?></strong></td>
+        <td class="info-label">Semester</td>
+        <td class="info-separator">:</td>
+        <td class="info-value"><strong><?= esc($semesterLabel) ?></strong></td>
     </tr>
-
     <tr>
-        <td style="white-space:nowrap; padding-right:12px;">
-            <table class="borderless" style="width:100%;">
-                <tr>
-                    <td style="width:120px; white-space:nowrap; text-align:left; font-weight:bold;">
-                        Class&nbsp;&nbsp;
-                    </td>
-                    <td style="width:12px; white-space:nowrap; text-align:left; font-weight:bold;">:</td>
-                    <td style="white-space:nowrap; text-align:left;">
-                        <span style="font-weight:bold;"><?= esc($className) ?></span>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="width:120px; white-space:nowrap; text-align:left; font-size:10px; font-style:italic;">
-                        Kelas&nbsp;&nbsp;&nbsp;
-                    </td>
-                    <td style="width:12px; white-space:nowrap; text-align:left; font-size:10px; font-style:italic;">:</td>
-                    <td style="white-space:nowrap; text-align:left; font-size:10px; font-style:italic;">
-                        <?= esc($className) ?>
-                    </td>
-                </tr>
-            </table>
-        </td>
-        <td></td>
-        <td style="white-space:nowrap; text-align:left;">
-            <table class="borderless" style="width:100%;">
-                <tr>
-                    <td style="width:100px; white-space:nowrap; text-align:left; font-weight:bold;">
-                        Academic Year&nbsp;&nbsp;
-                    </td>
-                    <td style="width:12px; white-space:nowrap; text-align:left; font-weight:bold;">:</td>
-                    <td style="white-space:nowrap; text-align:left;">
-                        <span style="font-weight:bold;"><?= esc($academicYearName) ?></span>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="width:100px; white-space:nowrap; text-align:left; font-size:10px; font-style:italic;">
-                        Tahun Ajaran&nbsp;&nbsp;&nbsp;
-                    </td>
-                    <td style="width:12px; white-space:nowrap; text-align:left; font-size:10px; font-style:italic;">:</td>
-                    <td style="white-space:nowrap; text-align:left; font-size:10px; font-style:italic;">
-                        <?= esc($academicYearName) ?>
-                    </td>
-                </tr>
-            </table>
-        </td>
+        <td class="info-label info-translation">Nama Siswa</td>
+        <td class="info-separator info-translation">:</td>
+        <td class="info-value info-translation"><?= esc($studentName) ?></td>
+        <td class="info-label info-translation">Semester</td>
+        <td class="info-separator info-translation">:</td>
+        <td class="info-value info-translation"><?= esc($semesterLabel) ?></td>
+    </tr>
+    <tr>
+        <td class="info-label">Class</td>
+        <td class="info-separator">:</td>
+        <td class="info-value"><strong><?= esc($className) ?></strong></td>
+        <td class="info-label">Academic Year</td>
+        <td class="info-separator">:</td>
+        <td class="info-value"><strong><?= esc($academicYearName) ?></strong></td>
+    </tr>
+    <tr>
+        <td class="info-label info-translation">Kelas</td>
+        <td class="info-separator info-translation">:</td>
+        <td class="info-value info-translation"><?= esc($className) ?></td>
+        <td class="info-label info-translation">Tahun Ajaran</td>
+        <td class="info-separator info-translation">:</td>
+        <td class="info-value info-translation"><?= esc($academicYearName) ?></td>
     </tr>
 </table>
 
@@ -291,10 +307,10 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
                     <?= $row['score'] !== null ? esc(number_format($row['score'])) : '-' ?>
                 </td>
                 <td><?= esc($row['grade'] ?? '-') ?></td>
-                <td><?= (int) $row['distribution']['A'] ?></td>
-                <td><?= (int) $row['distribution']['B'] ?></td>
-                <td><?= (int) $row['distribution']['C'] ?></td>
-                <td><?= (int) $row['distribution']['D'] ?></td>
+                <td><?= (int) $row['distribution']['A'] ?: '-' ?></td>
+                <td><?= (int) $row['distribution']['B'] ?: '-' ?></td>
+                <td><?= (int) $row['distribution']['C'] ?: '-' ?></td>
+                <td><?= (int) $row['distribution']['D'] ?: '-' ?></td>
             </tr>
             <?php endforeach; ?>
         <?php else: ?>
@@ -310,9 +326,7 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
     Grade: A (91-100) &nbsp;|&nbsp; B (83-90) &nbsp;|&nbsp; C (75-82) &nbsp;|&nbsp; D (&lt;75)
 </p>
 
-<div style="page-break-before: always;"></div>
-
-<p style="margin-top:18px; font-size:15px; font-weight:bold;">
+<p style="margin-top:0; padding-top:0; font-size:15px; font-weight:bold; break-before: page; page-break-before: always;">
     LEVEL OF PROFICIENCY / <span style="font-style:italic;">TINGKAT PENGUASAAN</span>
 </p>
 
@@ -387,6 +401,7 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
     <!-- EXTRACURRICULAR (PAGE 2) -->
     <!-- ========================================================= -->
 
+    <?php if (!empty($extracurricularRows)): ?>
     <div style="page-break-before: always;">
 
         <br><br><br>
@@ -405,19 +420,13 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
                 </tr>
             </thead>
             <tbody>
-                <?php if (!empty($extracurricularRows)): ?>
-                    <?php foreach ($extracurricularRows as $index => $ex): ?>
+                <?php foreach ($extracurricularRows as $index => $ex): ?>
                     <tr>
                         <td><?= $index + 1 ?></td>
                         <td style="text-align:left;"><?= esc($ex['name']) ?></td>
                         <td><?= esc($ex['grade'] ?? '-') ?></td>
                     </tr>
-                    <?php endforeach; ?>
-                <?php else: ?>
-                    <tr>
-                        <td colspan="3">No extracurricular activities joined.</td>
-                    </tr>
-                <?php endif; ?>
+                <?php endforeach; ?>
             </tbody>
         </table>
 
@@ -537,12 +546,14 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
         </table>
 
     </div>
+    <?php endif; ?>
+</div>
 
-<?php if (!empty($holisticSections)): ?>
+<?php if (($printPart ?? 'all') !== 'nilai' && !empty($holisticSections)): ?>
 <!-- ========================================================= -->
 <!-- HOLISTIC PROGRESS REPORT (objective based) -->
 <!-- ========================================================= -->
-<div style="page-break-before: always;">
+<div class="holistic-attachment" style="page-break-before: always;">
     <br><br><br>
 
     <table class="borderless" style="width:100%;">
@@ -632,6 +643,7 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
         </tfoot>
     </table>
     <?php endforeach; ?>
+</div>
 </div>
 <?php endif; ?>
 

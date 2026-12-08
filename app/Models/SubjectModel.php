@@ -12,9 +12,10 @@ class SubjectModel extends Model
     protected $allowedFields  = [
         'division_id',
         'subject_code',
-                'subject_name',
-                'translate',
-                'description',
+        'subject_name',
+        'translate',
+        'description',
+        'sort',
     ];
 
     protected $useTimestamps  = true;
@@ -23,6 +24,7 @@ class SubjectModel extends Model
     public function byDivision(int $divisionId): array
     {
         return $this->where('division_id', $divisionId)
+                    ->orderBy('sort', 'ASC')
                     ->orderBy('subject_name', 'ASC')
                     ->findAll();
     }

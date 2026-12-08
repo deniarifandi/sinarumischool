@@ -366,6 +366,7 @@ $routes->group('lock', ['filter' => 'curriculum'], function ($routes) {
 
 $routes->get('report-card/class/(:num)', 'ReportCardController::class/$1');
 $routes->get('report-card/student/(:num)', 'ReportCardController::student/$1');
+$routes->get('report-card/bulk-print', 'ReportCardController::bulkPrint', ['filter' => 'auth']);
 $routes->get('report-card/extracurricular/(:num)', 'ReportCardController::extracurricular/$1');
 $routes->post('report-card/extracurricular/(:num)/save', 'ReportCardController::saveExtracurricular/$1', ['filter' => ['auth', 'csrf']]);
 

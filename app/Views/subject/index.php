@@ -28,6 +28,7 @@
             <table class="table glass-table align-middle mb-0">
                 <thead>
                     <tr>
+                        <th class="ps-3">Sort</th>
                         <th class="ps-3">Code</th>
                                                 <th>Subject Name</th>
                                                 <th>Translate</th>
@@ -38,6 +39,7 @@
                 <tbody>
                 <?php foreach ($subjects as $s): ?>
                     <tr>
+                        <td class="ps-3"><?= esc($s['sort'] ?? 0) ?></td>
                         <td class="ps-3">
                             <span class="badge bg-primary bg-opacity-25 text-primary">
                                 <?= esc($s['subject_code']) ?>
