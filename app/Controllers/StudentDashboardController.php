@@ -425,7 +425,7 @@ public function dashboard($studentId)
         . "Lifetime attendance: %s sickness, %s authorized, %s unauthorized absence days\n\n"
         . "Write a brief general 2-3 short sentence, positive, and encouraging report-card comment summarising the student's overall development and progress throughout the academic year. "
         . "progress across all terms (not only the latest one)"
-        . "that need improvement, attendance and extracurricular participation. Keep a positive "
+        . "that need improvement. Keep a positive "
         . "and encouraging tone. make sure no grade stated.",
         $student['name'] ?? '',
         $student['class_name'] ?? '',
