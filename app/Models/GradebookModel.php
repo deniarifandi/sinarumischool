@@ -65,4 +65,49 @@ class GradebookModel extends Model
             'lock_override' => 0,
         ]);
     }
+
+    /**
+     * Bulk set lock for all existing gradebooks in a term that belong to given classes.
+     * Returns affected rows count.
+     */
+    public function setLockedForClasses(int $termId, array $classIds, bool $locked): int
+    {
+        $classIds = array_values(array_filter(array_map('intval', $classIds)));
+        if (empty($classIds)) {
+            return 0;
+        }
+
+        $builder = $this->builder();
+        $builder->where('term_id', $termId)
+            ->whereIn('class_id', $classIds)
+            ->set([
+                'is_locked'     => $locked ? 1 : 0,
+                'lock_override' => 1,
+            ])
+            ->update();
+
+        return (int) \Config\Database::connect()->affectedRows();
+    }
+
+    /**
+     * Bulk reset override for all existing gradebooks in a term that belong to given classes.
+     */
+    public function resetOverrideForClasses(int $termId, array $classIds, int $termLocked): int
+    {
+        $classIds = array_values(array_filter(array_map('intval', $classIds)));
+        if (empty($classIds)) {
+            return 0;
+        }
+
+        $builder = $this->builder();
+        $builder->where('term_id', $termId)
+            ->whereIn('class_id', $classIds)
+            ->set([
+                'is_locked'     => $termLocked ? 1 : 0,
+                'lock_override' => 0,
+            ])
+            ->update();
+
+        return (int) \Config\Database::connect()->affectedRows();
+    }
 }

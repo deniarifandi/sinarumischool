@@ -91,15 +91,31 @@
                                         : '<span class="text-muted">-</span>' ?>
                                 </td>
                                 <td class="border-secondary">
-                                    <?= $term['is_locked']
-                                        ? '<span class="badge bg-danger bg-opacity-25 text-danger border border-danger rounded-pill px-2 py-1"><i class="bi bi-lock-fill me-1"></i> Locked</span>'
-                                        : '<span class="badge bg-success bg-opacity-25 text-success border border-success rounded-pill px-2 py-1"><i class="bi bi-unlock-fill me-1"></i> Open</span>' ?>
-                                    <?php if (! $term['is_locked'] && ! empty($term['scheduled_lock_at'])): ?>
-                                        <span class="badge bg-warning bg-opacity-25 text-dark border border-warning rounded-pill px-2 py-1 ms-1"
-                                              title="Term akan otomatis terkunci">
-                                            <i class="bi bi-clock-history me-1"></i>
-                                            Scheduled: <?= date('d M Y H:i', strtotime($term['scheduled_lock_at'])) ?>
-                                        </span>
+                                    <?php
+                                        $sum = $termLockSummary[(int) $term['id']] ?? null;
+                                        $label = $sum['label'] ?? (!empty($term['is_locked']) ? 'Locked' : 'Open');
+                                        $tone  = $sum['tone'] ?? (!empty($term['is_locked']) ? 'danger' : 'success');
+                                        $icon  = $sum['icon'] ?? (!empty($term['is_locked']) ? 'bi-lock-fill' : 'bi-unlock-fill');
+                                        $badgeClass = 'bg-success bg-opacity-25 text-success border-success';
+                                        if ($tone === 'danger') $badgeClass = 'bg-danger bg-opacity-25 text-danger border-danger';
+                                        elseif ($tone === 'warning') $badgeClass = 'bg-warning bg-opacity-25 text-warning border-warning';
+                                        $title = '';
+                                        if ($sum) {
+                                            $parts = [];
+                                            $parts[] = $sum['open'] . ' open';
+                                            $parts[] = $sum['locked'] . ' locked';
+                                            if (!empty($sum['partial'])) $parts[] = $sum['partial'] . ' sebagian';
+                                            if (!empty($sum['empty'])) $parts[] = $sum['empty'] . ' belum ada gradebook';
+                                            $title = implode(', ', $parts);
+                                        }
+                                    ?>
+                                    <span class="badge <?= $badgeClass ?> border rounded-pill px-2 py-1" <?= $title ? 'title="' . esc($title, 'attr') . '"' : '' ?>>
+                                        <i class="bi <?= esc($icon) ?> me-1"></i> <?= esc($label) ?>
+                                    </span>
+                                    <?php if ($sum && ($sum['partial'] > 0 || $sum['empty'] > 0 || ($sum['open'] > 0 && $sum['locked'] > 0))): ?>
+                                        <div class="small text-muted mt-1" style="font-size:.7rem; line-height:1.2;">
+                                            <?= (int) $sum['open'] ?> open, <?= (int) $sum['locked'] ?> locked<?= $sum['partial'] > 0 ? ', ' . (int) $sum['partial'] . ' sebagian' : '' ?>
+                                        </div>
                                     <?php endif; ?>
                                 </td>
                                 <td class="text-end border-secondary">
@@ -107,32 +123,9 @@
                                         <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editTerm<?= $term['id'] ?>" title="Edit Term">
                                             <i class="bi bi-pencil">edit</i>
                                         </button>
-                                        <a href="<?= base_url('lock/terms/' . $term['id']) ?>" class="btn btn-sm btn-info" title="Kelola Kunci">
-                                            <i class="bi bi-shield-lock">Override</i>
+                                        <a href="<?= base_url('lock/terms/' . $term['id'] . '/manage') ?>" class="btn btn-sm btn-primary" title="Kelola lock term, per grade, dan per kelas">
+                                            <i class="bi bi-lock-fill me-1"></i> Kelola Lock
                                         </a>
-                                        <?php if ($term['is_locked']): ?>
-                                            <form method="post" action="<?= base_url('lock/terms/' . $term['id'] . '/unlock') ?>" class="d-inline">
-                                                <?= csrf_field() ?>
-                                                <button class="btn btn-sm btn-success" title="Buka Kunci" style="border-top-left-radius: 0; border-bottom-left-radius: 0;"><i class="bi bi-unlock">Un-Lock</i></button>
-                                            </form>
-                                        <?php else: ?>
-                                            <button type="button" class="btn btn-sm btn-danger btn-lock-term"
-                                                    style="border-top-left-radius: 0; border-bottom-left-radius: 0;"
-                                                    data-bs-toggle="modal" data-bs-target="#lockTermModal"
-                                                    data-term-name="<?= esc($term['name'], 'attr') ?>"
-                                                    data-action="<?= base_url('lock/terms/' . $term['id'] . '/lock') ?>"
-                                                    title="Kunci">
-                                                <i class="bi bi-lock">Lock</i>
-                                            </button>
-                                            <?php if (! empty($term['scheduled_lock_at'])): ?>
-                                                <form method="post" action="<?= base_url('lock/terms/' . $term['id'] . '/schedule/cancel') ?>" class="d-inline">
-                                                    <?= csrf_field() ?>
-                                                    <button class="btn btn-sm btn-outline-warning" title="Batalkan jadwal lock">
-                                                        <i class="bi bi-x-circle">Cancel schedule</i>
-                                                    </button>
-                                                </form>
-                                            <?php endif; ?>
-                                        <?php endif; ?>
                                     </div>
                                 </td>
                             </tr>
@@ -296,120 +289,5 @@
   </div>
 </div>
 
-<!-- ============================================== -->
-<!-- LOCK TERM MODAL (immediate or scheduled) -->
-<!-- ============================================== -->
-<div class="modal fade" id="lockTermModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <form method="post" id="lockTermForm" action="#" class="modal-content bg-light text-dark shadow-lg border-secondary">
-        <?= csrf_field() ?>
-        <div class="modal-header border-secondary">
-            <h6 class="modal-title fw-bold">Lock Term <span class="text-danger" id="lockTermName"></span></h6>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body">
-            <p class="small text-dark-50 mb-3">
-                Setelah term terkunci, guru tidak bisa mengisi atau mengubah nilai pada term ini
-                (semua gradebook di term ikut terkunci).
-            </p>
-
-            <div class="form-check mb-2">
-                <input class="form-check-input" type="radio" name="mode" id="lockModeNow" value="now" checked>
-                <label class="form-check-label fw-semibold" for="lockModeNow">Lock immediately</label>
-            </div>
-
-            <div class="form-check mb-2">
-                <input class="form-check-input" type="radio" name="mode" id="lockModeSchedule" value="schedule">
-                <label class="form-check-label fw-semibold" for="lockModeSchedule">Lock at</label>
-            </div>
-
-            <div id="lockScheduleWrap" class="ms-4 mt-2" style="display:none;">
-                <label class="form-label text-dark-50 small mb-1" for="lockAtInput">Tanggal &amp; jam</label>
-                <input type="datetime-local" name="lock_at" id="lockAtInput"
-                       class="form-control bg-light text-dark border-secondary" step="60">
-                <div class="form-text">
-                    Mengikuti jam server.
-                    <div class="mt-1">
-                        <i class="bi bi-clock me-1"></i>
-                        Jam server saat ini:
-                        <span id="serverClock" class="fw-bold"><?= date('d M Y H:i:s') ?></span>
-                        <span class="text-muted">(<?= esc(config('App')->appTimezone) ?>)</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="modal-footer border-secondary">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-            <button type="submit" class="btn btn-danger px-4">
-                <i class="bi bi-lock-fill me-1"></i> Lock
-            </button>
-        </div>
-    </form>
-  </div>
-</div>
-
-<script>
-(function () {
-    var modalEl = document.getElementById('lockTermModal');
-    if (!modalEl) return;
-
-    var form   = document.getElementById('lockTermForm');
-    var nameEl = document.getElementById('lockTermName');
-    var wrap   = document.getElementById('lockScheduleWrap');
-    var dt     = document.getElementById('lockAtInput');
-    var radios = form.querySelectorAll('input[name="mode"]');
-
-    function pad(n) { return (n < 10 ? '0' : '') + n; }
-
-    // ---- live server clock (independent of the browser's own timezone) ----
-    var clockEl      = document.getElementById('serverClock');
-    var serverNowMs  = <?= (int) (time() * 1000) ?>;          // epoch at page render
-    var serverOffset = <?= (int) (date('Z') / 60) ?>;         // minutes east of UTC
-    var clockOffset  = serverNowMs - Date.now();
-    var months       = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-
-    function renderServerClock() {
-        if (!clockEl) return;
-        // shift the epoch so the UTC getters show SERVER local time
-        var d = new Date(Date.now() + clockOffset + serverOffset * 60000);
-        clockEl.textContent = pad(d.getUTCDate()) + ' ' + months[d.getUTCMonth()] + ' ' + d.getUTCFullYear()
-            + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds());
-    }
-    renderServerClock();
-    setInterval(renderServerClock, 1000);
-    function toLocalInput(date) {
-        return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
-            + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
-    }
-
-    modalEl.addEventListener('show.bs.modal', function (event) {
-        var btn = event.relatedTarget;
-        if (!btn) return;
-
-        form.setAttribute('action', btn.getAttribute('data-action'));
-        nameEl.textContent = btn.getAttribute('data-term-name') || '';
-
-        radios[0].checked = true;
-        wrap.style.display = 'none';
-
-        dt.min = toLocalInput(new Date());
-        dt.value = toLocalInput(new Date(Date.now() + 60 * 60 * 1000));
-    });
-
-    radios.forEach(function (radio) {
-        radio.addEventListener('change', function () {
-            wrap.style.display = (this.checked && this.value === 'schedule') ? '' : 'none';
-        });
-    });
-
-    form.addEventListener('submit', function (e) {
-        var mode = form.querySelector('input[name="mode"]:checked');
-        if (mode && mode.value === 'schedule' && ! dt.value) {
-            e.preventDefault();
-            alert('Pilih tanggal & jam lock terlebih dahulu.');
-        }
-    });
-})();
-</script>
 
 <?= $this->endSection() ?>

@@ -5,13 +5,17 @@ use App\Models\AcademicYearModel;
 use App\Models\DivisionModel;
 use App\Models\SemesterModel;
 use App\Models\TermModel;
+use App\Models\GradeModel;
+use App\Models\ClassModel;
 
 class AcademicYearController extends BaseController
 {
     protected $academicYearModel;
     protected $divisionModel;
-     protected $semesterModel;
+    protected $semesterModel;
     protected $termModel;
+    protected $gradeModel;
+    protected $classModel;
 
     public function __construct()
     {
@@ -19,6 +23,8 @@ class AcademicYearController extends BaseController
         $this->divisionModel     = new DivisionModel();
         $this->semesterModel     = new SemesterModel();
         $this->termModel         = new TermModel();
+        $this->gradeModel        = new GradeModel();
+        $this->classModel        = new ClassModel();
     }
 
     public function index()
@@ -127,10 +133,87 @@ class AcademicYearController extends BaseController
             }
         }
 
+        // Grades & classes for this division (for bulk lock/unlock per term).
+        $divisionId = (int) ($academicYear['division_id'] ?? 0);
+        $grades = $divisionId ? $this->gradeModel->byDivision($divisionId) : [];
+        $classes = $divisionId ? $this->classModel->byDivision($divisionId) : [];
+
+        $classesByGrade = [];
+        foreach ($classes as $c) {
+            $gid = (int) ($c['grade'] ?? 0);
+            $classesByGrade[$gid][] = $c;
+        }
+
+        // Build per-term lock summary (same logic as lock/terms/{id}/manage).
+        $termLockSummary = [];
+        $allTermIds = [];
+        foreach ($terms as $semesterId => $termList) {
+            foreach ($termList as $t) {
+                $allTermIds[] = (int) $t['id'];
+            }
+        }
+
+        $statsByTermClass = [];
+        if (!empty($allTermIds)) {
+            $db = \Config\Database::connect();
+            $rows = $db->table('gradebooks')
+                ->select('term_id, class_id, COUNT(*) as total, SUM(CASE WHEN is_locked = 1 THEN 1 ELSE 0 END) as locked_count', false)
+                ->whereIn('term_id', $allTermIds)
+                ->groupBy(['term_id', 'class_id'])
+                ->get()->getResultArray();
+            foreach ($rows as $r) {
+                $tid = (int) $r['term_id'];
+                $cid = (int) $r['class_id'];
+                $statsByTermClass[$tid][$cid] = [
+                    'total'  => (int) ($r['total'] ?? 0),
+                    'locked' => (int) ($r['locked_count'] ?? 0),
+                ];
+            }
+        }
+
+        foreach ($allTermIds as $tid) {
+            $sumOpen = 0; $sumLocked = 0; $sumPartial = 0; $sumEmpty = 0;
+            foreach ($classes as $cl) {
+                $st = $statsByTermClass[$tid][(int) $cl['id']] ?? null;
+                $ct = $st ? (int) $st['total'] : 0;
+                $clc = $st ? (int) $st['locked'] : 0;
+                if ($ct === 0) { $sumEmpty++; }
+                elseif ($clc === $ct) { $sumLocked++; }
+                elseif ($clc === 0) { $sumOpen++; }
+                else { $sumPartial++; }
+            }
+            $withGb = count($classes) - $sumEmpty;
+
+            if ($withGb === 0) {
+                $label = 'Open'; $badge = 'bg-success'; $icon = 'bi-unlock-fill'; $tone = 'success';
+            } elseif ($sumPartial === 0 && $sumLocked === $withGb) {
+                $label = 'Locked'; $badge = 'bg-danger'; $icon = 'bi-lock-fill'; $tone = 'danger';
+            } elseif ($sumPartial === 0 && $sumOpen === $withGb) {
+                $label = 'Open'; $badge = 'bg-success'; $icon = 'bi-unlock-fill'; $tone = 'success';
+            } else {
+                $label = 'Sebagian'; $badge = 'bg-warning text-dark'; $icon = 'bi-dash-circle-fill'; $tone = 'warning';
+            }
+
+            $termLockSummary[$tid] = [
+                'label'   => $label,
+                'badge'   => $badge,
+                'icon'    => $icon,
+                'tone'    => $tone,
+                'open'    => $sumOpen,
+                'locked'  => $sumLocked,
+                'partial' => $sumPartial,
+                'empty'   => $sumEmpty,
+                'total'   => count($classes),
+            ];
+        }
+
         return view('academic_year/detail', [
-            'academicYear' => $academicYear,
-            'semesters'    => $semesters,
+            'academicYear'    => $academicYear,
+            'semesters'       => $semesters,
             'termsBySemester' => $terms,
+            'grades'          => $grades,
+            'classesByGrade'  => $classesByGrade,
+            'termLockSummary' => $termLockSummary,
         ]);
     }
 

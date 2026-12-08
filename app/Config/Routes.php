@@ -352,8 +352,16 @@ $routes->group('lock', ['filter' => 'curriculum'], function ($routes) {
     $routes->post('terms/(:num)/schedule/cancel', 'TermLockController::cancelScheduledLock/$1');
     $routes->post('terms/(:num)/unlock', 'TermLockController::unlockTerm/$1');
     $routes->get('terms/(:num)', 'TermLockController::termDetail/$1');
+    $routes->get('terms/(:num)/manage', 'TermLockController::termManage/$1');
     $routes->post('gradebooks/(:num)/override', 'TermLockController::overrideGradebook/$1');
 
+    // Bulk lock/unlock by grade or class (affects existing gradebooks in the term).
+    $routes->post('terms/(:num)/grade/lock', 'TermLockController::lockGrade/$1');
+    $routes->post('terms/(:num)/grade/unlock', 'TermLockController::unlockGrade/$1');
+    $routes->post('terms/(:num)/grade/lock-all', 'TermLockController::lockAllGrades/$1');
+    $routes->post('terms/(:num)/grade/unlock-all', 'TermLockController::unlockAllGrades/$1');
+    $routes->post('terms/(:num)/class/lock', 'TermLockController::lockClass/$1');
+    $routes->post('terms/(:num)/class/unlock', 'TermLockController::unlockClass/$1');
 });
 
 $routes->get('report-card/class/(:num)', 'ReportCardController::class/$1');
