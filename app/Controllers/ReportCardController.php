@@ -185,6 +185,17 @@ class ReportCardController extends BaseController
                 ->join('academic_years', 'academic_years.id = semesters.academic_year_id')
                 ->where('terms.id', $termId)
                 ->first();
+        } elseif ($class) {
+            // When a cover is opened without selecting a term, use the latest
+            // configured report date for this class's division.
+            $term = $this->termModel
+                ->select('terms.*, semesters.name AS semester_name, semesters.number AS semester_number, academic_years.name AS academic_year_name')
+                ->join('semesters', 'semesters.id = terms.semester_id')
+                ->join('academic_years', 'academic_years.id = semesters.academic_year_id')
+                ->where('academic_years.division_id', (int) $class['division_id'])
+                ->where('terms.report_date IS NOT NULL', null, false)
+                ->orderBy('terms.report_date', 'DESC')
+                ->first();
         }
 
         if (!$class || ($termId && !$term)) {
