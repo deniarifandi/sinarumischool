@@ -515,6 +515,7 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
         $idMonths = ['', 'January','February','March','April','May','June','July','August','September','October','November','December'];
         $fulldate = $d . ' ' . ($idMonths[$m] ?? '') . ' ' . $y;
         $teacherName = $teacher['name'] ?? '';
+        $principalName = $principal['name'] ?? '-';
         ?>
         <!-- SIGNATURES -->
         <table class="main-table" style="width:100%; margin-top:38px; table-layout:fixed;">
@@ -530,9 +531,8 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
                     <!-- CENTER: Principal -->
                     <td style="width:34%; text-align:center; vertical-align:top;">
                         <div style="text-align:center; margin-top:4px; font-weight:bold;">Principal</div>
-                        <div style="height:56px;"></div>
-                        <div style="text-align:center;">&nbsp;</div>
-                        <div style="text-align:center; border-bottom:1px solid #000; display:inline-block; width:140px; min-height:1.4em;">&nbsp;</div>
+                        <div style="height:76px;"></div>
+                        <div style="text-align:center;"><?= esc($principalName) ?></div>
                     </td>
                     <!-- RIGHT: Parents -->
                     <td style="width:33%; text-align:center; vertical-align:top;">

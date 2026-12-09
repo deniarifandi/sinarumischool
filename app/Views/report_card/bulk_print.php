@@ -221,6 +221,7 @@
         var frames = Array.prototype.slice.call(document.querySelectorAll('iframe.report-frame'));
         var loadedCount = 0;
         var printTriggered = false;
+        var nativePrintTriggered = false;
 
         function resizeFrame(frame) {
             try {
@@ -311,11 +312,20 @@
         }
 
         function doPrint() {
+            if (printTriggered) return;
+            printTriggered = true;
+
+            function printOnce() {
+                if (nativePrintTriggered) return;
+                nativePrintTriggered = true;
+                window.print();
+            }
+
             frames.forEach(resizeFrame);
 
             var html = buildPrintableHtml();
             if (!html) {
-                window.print();
+                printOnce();
                 return;
             }
 
@@ -326,11 +336,11 @@
             document.close();
 
             window.onload = function () {
-                setTimeout(function () { window.print(); }, 600);
+                setTimeout(printOnce, 600);
             };
             // Fallback if onload doesn't fire after document.write in some browsers.
             setTimeout(function () {
-                try { window.print(); } catch (e) {}
+                try { printOnce(); } catch (e) {}
             }, 1200);
         }
 
@@ -338,7 +348,6 @@
             if (printTriggered) return;
             if (frames.length === 0) return;
             if (loadedCount < frames.length) return;
-            printTriggered = true;
             // Give charts/fonts/layout a moment to settle after load.
             setTimeout(function () {
                 doPrint();
@@ -371,7 +380,6 @@
         // Fallback: if some frame never fires load, still open print dialog.
         setTimeout(function () {
             if (printTriggered) return;
-            printTriggered = true;
             doPrint();
         }, Math.max(6000, frames.length * 1500));
     })();

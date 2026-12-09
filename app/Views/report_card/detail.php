@@ -631,7 +631,7 @@ foreach ($subjects as $subject):
 
     <tr>
         <td class="center">
-            Rurik Herawati, M.Pd.
+            <?= esc($principal['name'] ?? '-') ?>
         </td>
     </tr>
 

@@ -460,6 +460,7 @@ class ReportCardController extends BaseController
         'attendance'   => $attendance,
 
         'teacher'      => $teacher,
+        'principal'    => (new \App\Models\UserModel())->find(47),
 
         'gradebooks'   => $gradebookMap,
         'printPart'    => $printPart,
@@ -982,6 +983,7 @@ class ReportCardController extends BaseController
             'teacherNote'  => $teacherNote,
             'teacherNoteEn'=> $teacherNoteEn,
             'teacher'      => $teacher,
+            'principal'    => (new \App\Models\UserModel())->find(47),
             'holisticSections' => $holisticSections,
             'reportDate'   => $reportDate,
             'printPart'    => $printPart,
