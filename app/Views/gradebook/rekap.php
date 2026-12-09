@@ -144,6 +144,7 @@ function rekapAverageCell($average, $isOverall = false)
         th {
             page-break-inside: avoid;
         }
+        .rekap-signatures { margin-top: 34px !important; }
         thead {
             display: table-header-group;
         }
@@ -228,13 +229,13 @@ function rekapAverageCell($average, $isOverall = false)
             </div>
 
             <div class="flex-grow-1 text-center">
-                <div class="text-uppercase fw-bold mb-1" style="font-size:1.4rem; letter-spacing:.5px;">
+                <div class="text-uppercase fw-bold mb-1" style="font-size:1.4rem; letter-spacing:.5px; color:#000;">
                     Rekapitulasi Nilai Akhir Semester 1
                 </div>
-                <div class="fw-semibold">
+                <div class="fw-semibold" style="color:#000;">
                     KELAS <?= esc($classLabel) ?> (<?= esc($academicYearDisplay) ?>)
                 </div>
-                <div class="text-secondary small">
+                <div class="small" style="color:#000;">
                     <?= esc($schoolName) ?>
                 </div>
             </div>
@@ -314,6 +315,19 @@ function rekapAverageCell($average, $isOverall = false)
                 </tr>
             </tfoot>
         </table>
+    </div>
+
+    <div class="rekap-signatures d-flex justify-content-between mt-5 px-4" style="color:#000;">
+        <div class="text-center" style="width:38%;">
+            <div class="fw-semibold">Class Teacher</div>
+            <div style="height:70px;"></div>
+            <div><?= esc($classTeacher['name'] ?? '-') ?></div>
+        </div>
+        <div class="text-center" style="width:38%;">
+            <div class="fw-semibold">Principal</div>
+            <div style="height:70px;"></div>
+            <div><?= esc($principal['name'] ?? '-') ?></div>
+        </div>
     </div>
 
     <div class="mt-3 d-flex gap-2 no-print">

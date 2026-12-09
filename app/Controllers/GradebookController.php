@@ -1706,6 +1706,11 @@ class GradebookController extends BaseController
             throw new \CodeIgniter\Exceptions\PageNotFoundException('Kelas tidak ditemukan.');
         }
 
+        $teacher = !empty($class['classteacher_id'])
+            ? (new \App\Models\UserModel())->find((int) $class['classteacher_id'])
+            : null;
+        $principal = (new \App\Models\UserModel())->find(47);
+
         $term = $this->termModel->find($termId);
         if (!$term) {
             throw new \CodeIgniter\Exceptions\PageNotFoundException('Term tidak ditemukan.');
@@ -1843,6 +1848,8 @@ class GradebookController extends BaseController
             'termIds'      => $termIds,
             'students'     => $rows,
             'academicYear' => $academicYear,
+            'classTeacher' => $teacher,
+            'principal'    => $principal,
         ]);
     }
 
