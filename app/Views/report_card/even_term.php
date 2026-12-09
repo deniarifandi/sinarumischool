@@ -540,7 +540,7 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
                     <td style="width:34%; text-align:center; vertical-align:top;">
                         <br>
                         <div style="text-align:center; margin-top:4px; font-weight:bold;">Principal</div>
-                        <div style="height:76px;"></div>
+                        <div style="height:70px;"></div>
                         <div style="text-align:center;"><?= esc($principalName) ?></div>
                     </td>
                     <!-- RIGHT: Parents -->
