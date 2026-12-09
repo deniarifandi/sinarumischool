@@ -182,14 +182,15 @@
             </div>
             <div class="actions">
                 <a class="btn" href="<?= esc(base_url('report-card/class/' . (int) ($class['id'] ?? 0)), 'attr') ?>">&#8592; Kembali</a>
-                <button type="button" class="btn btn-primary" onclick="window.printBulkReports ? window.printBulkReports() : window.print()">&#128424; Print Semua</button>
+                <button type="button" id="print-all-button" class="btn btn-primary" onclick="window.printBulkReports ? window.printBulkReports() : window.print()" disabled>&#128424; Memuat laporan (0/<?= count($students ?? []) ?>)</button>
             </div>
         </div>
     </div>
 
     <div class="wrap">
         <div class="note">
-            Halaman ini memuat <strong><?= $type === 'holistic' ? 'lampiran (Holistic Progress Report)' : 'raport nilai' ?></strong> tiap siswa yang dipilih. Tunggu semua halaman termuat, lalu klik <strong>Print Semua</strong>.
+            <span id="bulk-load-status">Menyiapkan <?= count($students ?? []) ?> raport...</span>
+            Halaman ini memuat <strong><?= $type === 'holistic' ? 'lampiran (Holistic Progress Report)' : 'raport nilai' ?></strong> tiap siswa yang dipilih. Tombol Print Semua aktif setelah seluruh raport siap.
             Untuk hasil paling rapi, gunakan pengaturan print browser: <strong>A4</strong>, margin default/minimum sesuai kebutuhan.
         </div>
 
@@ -209,7 +210,7 @@
                         </div>
                     </div>
                     <div class="frame-wrap">
-                        <iframe class="report-frame" src="<?= esc($url, 'attr') ?>" title="Report <?= esc($st['name'] ?? (string)$sid, 'attr') ?>" loading="lazy" scrolling="no"></iframe>
+                        <iframe class="report-frame" src="<?= esc($url, 'attr') ?>" title="Report <?= esc($st['name'] ?? (string)$sid, 'attr') ?>" loading="eager" scrolling="no"></iframe>
                     </div>
                 </div>
             <?php endforeach; ?>
@@ -222,6 +223,25 @@
         var loadedCount = 0;
         var printTriggered = false;
         var nativePrintTriggered = false;
+        var printButton = document.getElementById('print-all-button');
+        var loadStatus = document.getElementById('bulk-load-status');
+
+        function updateLoadStatus() {
+            if (printButton) {
+                if (frames.length > 0 && loadedCount < frames.length) {
+                    printButton.disabled = true;
+                    printButton.textContent = 'Memuat laporan (' + loadedCount + '/' + frames.length + ')';
+                } else {
+                    printButton.disabled = false;
+                    printButton.textContent = '🖨 Print Semua';
+                }
+            }
+            if (loadStatus) {
+                loadStatus.textContent = loadedCount < frames.length
+                    ? 'Laporan siap ' + loadedCount + ' dari ' + frames.length + '. Menunggu sisanya selesai dimuat.'
+                    : 'Semua ' + frames.length + ' raport sudah siap dicetak.';
+            }
+        }
 
         function resizeFrame(frame) {
             try {
@@ -313,6 +333,10 @@
 
         function doPrint() {
             if (printTriggered) return;
+            if (loadedCount < frames.length) {
+                updateLoadStatus();
+                return;
+            }
             printTriggered = true;
 
             function printOnce() {
@@ -344,25 +368,20 @@
             }, 1200);
         }
 
-        function tryAutoPrint() {
-            if (printTriggered) return;
-            if (frames.length === 0) return;
-            if (loadedCount < frames.length) return;
-            // Give charts/fonts/layout a moment to settle after load.
-            setTimeout(function () {
-                doPrint();
-            }, 1000);
-        }
-
         function hookFrame(frame) {
             frame.addEventListener('load', function () {
+                if (frame.dataset.reportReady === '1') return;
                 resizeFrame(frame);
                 // Some report pages (charts/fonts) settle a bit later.
                 setTimeout(function () { resizeFrame(frame); }, 400);
                 setTimeout(function () { resizeFrame(frame); }, 1200);
                 setTimeout(function () { resizeFrame(frame); }, 2500);
-                loadedCount++;
-                tryAutoPrint();
+                setTimeout(function () {
+                    if (frame.dataset.reportReady === '1') return;
+                    frame.dataset.reportReady = '1';
+                    loadedCount++;
+                    updateLoadStatus();
+                }, 500);
             });
         }
 
@@ -376,12 +395,7 @@
         window.addEventListener('beforeprint', function () {
             frames.forEach(resizeFrame);
         });
-
-        // Fallback: if some frame never fires load, still open print dialog.
-        setTimeout(function () {
-            if (printTriggered) return;
-            doPrint();
-        }, Math.max(6000, frames.length * 1500));
+        updateLoadStatus();
     })();
     </script>
 </body>
