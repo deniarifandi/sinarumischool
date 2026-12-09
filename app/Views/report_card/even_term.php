@@ -401,7 +401,6 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
     <!-- EXTRACURRICULAR (PAGE 2) -->
     <!-- ========================================================= -->
 
-    <?php if (!empty($extracurricularRows)): ?>
     <div style="page-break-before: always;">
 
         <br><br><br>
@@ -420,13 +419,21 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
                 </tr>
             </thead>
             <tbody>
-                <?php foreach ($extracurricularRows as $index => $ex): ?>
+                <?php if (!empty($extracurricularRows)): ?>
+                    <?php foreach ($extracurricularRows as $index => $ex): ?>
+                        <tr>
+                            <td><?= $index + 1 ?></td>
+                            <td style="text-align:left;"><?= esc($ex['name']) ?></td>
+                            <td><?= esc($ex['grade'] ?? '-') ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php else: ?>
                     <tr>
-                        <td><?= $index + 1 ?></td>
-                        <td style="text-align:left;"><?= esc($ex['name']) ?></td>
-                        <td><?= esc($ex['grade'] ?? '-') ?></td>
+                        <td>-</td>
+                        <td style="text-align:left;">-</td>
+                        <td>-</td>
                     </tr>
-                <?php endforeach; ?>
+                <?php endif; ?>
             </tbody>
         </table>
 
@@ -546,7 +553,6 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
         </table>
 
     </div>
-    <?php endif; ?>
 </div>
 
 <?php if (($printPart ?? 'all') !== 'nilai' && !empty($holisticSections)): ?>
