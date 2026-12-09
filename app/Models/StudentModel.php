@@ -14,6 +14,8 @@ class StudentModel extends Model
     'class_id',
     'name',
     'student_code',
+    'nisn',
+    'previous_education_level',
     'gender',
     'birthdate',
     'address',

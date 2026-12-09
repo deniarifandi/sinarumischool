@@ -34,10 +34,11 @@ $identityPhotoUrl = $identityPhoto === ''
 $identityRows = [
     ["Student's Name", 'Nama siswa', $identityStudentName, ''],
     ["Student's Registration Number", 'Nomor Induk Siswa', $student['student_code'] ?? '-', ''],
+    ['NISN', 'Nomor Induk Siswa Nasional', $student['nisn'] ?? '-', ''],
     ['Place & Date of Birth', 'Tempat & Tanggal Lahir', $identityBirth, ''],
     ['Gender', 'Jenis Kelamin', $identityGenderEn, $identityGenderId],
     ['Religion', 'Agama', $identityReligionEn, $identityReligionId],
-    ['Previous Educational Level', 'Sekolah Asal', '-', '-'],
+    ['Previous Educational Level', 'Tingkat Pendidikan Sebelumnya', $student['previous_education_level'] ?? '-', ''],
     ['Address', 'Alamat', $identityAddress, ''],
     ["Parents' Name", 'Nama Orang Tua', '', ''],
     ['a. Father', 'Ayah', $student['father_name'] ?? '-', ''],

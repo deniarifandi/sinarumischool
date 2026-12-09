@@ -3,7 +3,7 @@ $studentName = function_exists('mb_strtoupper')
     ? mb_strtoupper($student['name'] ?? '-', 'UTF-8')
     : strtoupper($student['name'] ?? '-');
 $registeredNumber = $student['student_code'] ?? '-';
-$nisn = $student['student_id_old'] ?? '-';
+$nisn = $student['nisn'] ?? '-';
 ?>
 <!DOCTYPE html>
 <html lang="en">

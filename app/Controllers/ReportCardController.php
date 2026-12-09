@@ -17,6 +17,50 @@ use App\Models\ExtracurricularGradeModel;
 
 class ReportCardController extends BaseController
 {
+    private const BULK_STUDENT_FIELDS = [
+        'name'                  => 'Student Name',
+        'student_code'          => 'Registered Number',
+        'nisn'                  => 'NISN',
+        'previous_education_level' => 'Previous Education Level',
+        'nickname'              => 'Nickname',
+        'gender'                => 'Gender',
+        'birth_place'           => 'Birth Place',
+        'birthdate'             => 'Birthdate',
+        'murid_agama'           => 'Religion',
+        'address'               => 'Address',
+        'nationality'           => 'Nationality',
+        'child_order'           => 'Child Order',
+        'family_status'         => 'Family Status',
+        'language'              => 'Language',
+        'father_name'           => 'Father Name',
+        'father_education'      => 'Father Education',
+        'father_occupation'     => 'Father Occupation',
+        'mother_name'           => 'Mother Name',
+        'mother_education'      => 'Mother Education',
+        'mother_occupation'     => 'Mother Occupation',
+        'guardian_name'         => 'Guardian Name',
+        'guardian_relationship' => 'Guardian Relationship',
+        'parent_address'        => 'Parent Address',
+        'parent_phone'          => 'Parent Phone',
+        'blood_type'            => 'Blood Type',
+        'weight'                => 'Weight',
+        'height'                => 'Height',
+        'medical_history'       => 'Medical History',
+        'immunization_history'  => 'Immunization History',
+        'speech_development'    => 'Speech Development',
+        'physical_condition'    => 'Physical Condition',
+        'admission_date'        => 'Admission Date',
+        'admission_age'         => 'Admission Age',
+        'group_name'            => 'Group',
+        'exit_date'             => 'Exit Date',
+        'exit_reason'           => 'Exit Reason',
+        'next_school'           => 'Next School',
+        'achievements'          => 'Achievements',
+        'development_notes'     => 'Development Notes',
+        'remarks'               => 'Remarks',
+        'photo'                 => 'Photo Link / Path',
+    ];
+
      protected $academicYearModel;
     protected $semesterModel;
     protected $termModel;
@@ -158,6 +202,219 @@ class ReportCardController extends BaseController
             'reportDate' => $reportDate,
             'principal'  => (new \App\Models\UserModel())->find(47),
         ]);
+    }
+
+    public function bulkStudentEdit($classId)
+    {
+        $class = $this->classModel
+            ->select('classes.*, grades.grade_name, grades.division_id')
+            ->join('grades', 'grades.id = classes.grade')
+            ->where('classes.id', (int) $classId)
+            ->first();
+
+        if (!$class) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Class not found.');
+        }
+
+        $students = $this->studentModel
+            ->where('class_id', (int) $classId)
+            ->where('deleted_at', null)
+            ->orderBy('name', 'ASC')
+            ->findAll();
+
+        return view('report_card/bulk_student_edit', [
+            'class'   => $class,
+            'students'=> $students,
+            'fields'  => self::BULK_STUDENT_FIELDS,
+        ]);
+    }
+
+    public function bulkStudentSave($classId)
+    {
+        $classId = (int) $classId;
+        $class = $this->classModel
+            ->select('classes.id, grades.division_id')
+            ->join('grades', 'grades.id = classes.grade')
+            ->where('classes.id', $classId)
+            ->first();
+
+        if (!$class) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Class not found.');
+        }
+
+        $payload = json_decode((string) $this->request->getPost('bulk_payload'), true);
+        if (!is_array($payload)) {
+            return redirect()->to('report-card/class/' . $classId . '/bulk-edit')
+                ->with('error', 'Data spreadsheet tidak terbaca. Coba simpan kembali.');
+        }
+
+        $classStudents = $this->studentModel
+            ->select('id')
+            ->where('class_id', $classId)
+            ->where('deleted_at', null)
+            ->findAll();
+        $validIds = array_fill_keys(array_map('strval', array_column($classStudents, 'id')), true);
+        $dateFields = ['birthdate', 'admission_date', 'exit_date'];
+        $numericFields = ['student_code', 'child_order', 'weight', 'height'];
+        $updates = [];
+
+        foreach ($payload as $studentId => $row) {
+            $studentId = (string) $studentId;
+            if (!isset($validIds[$studentId]) || !is_array($row)) {
+                continue;
+            }
+
+            // Some source spreadsheets combine birthplace and date in one cell,
+            // such as "Malang, 20 October 2019". Split it into the two student fields.
+            foreach (['birth_place', 'birthdate'] as $combinedField) {
+                $combinedValue = trim((string) ($row[$combinedField] ?? ''));
+                $commaPosition = strrpos($combinedValue, ',');
+                if ($commaPosition === false) {
+                    continue;
+                }
+
+                $place = trim(substr($combinedValue, 0, $commaPosition));
+                $dateText = trim(substr($combinedValue, $commaPosition + 1));
+                $dateValue = $this->normalizeBulkDate($dateText);
+                if ($place !== '' && is_string($dateValue)) {
+                    $row['birth_place'] = $place;
+                    $row['birthdate'] = $dateValue;
+                    break;
+                }
+            }
+
+            $update = [];
+            foreach (self::BULK_STUDENT_FIELDS as $field => $_label) {
+                if (!array_key_exists($field, $row)) {
+                    continue;
+                }
+                $value = trim((string) $row[$field]);
+                if (strcasecmp($value, 'NULL') === 0) {
+                    $value = '';
+                }
+                if ($field === 'gender' && $value !== '') {
+                    $genderKey = strtolower($value);
+                    $genderMap = [
+                        'l' => 'L', 'm' => 'L', 'male' => 'L', 'laki-laki' => 'L',
+                        'p' => 'P', 'f' => 'P', 'female' => 'P', 'perempuan' => 'P',
+                    ];
+                    if (!isset($genderMap[$genderKey])) {
+                        return redirect()->to('report-card/class/' . $classId . '/bulk-edit')
+                            ->with('error', 'Gender harus L/P, Male/Female, atau Laki-laki/Perempuan.')
+                            ->with('bulk_input', $payload);
+                    }
+                    $value = $genderMap[$genderKey];
+                } elseif (in_array($field, $dateFields, true)) {
+                    $value = $this->normalizeBulkDate($value);
+                    if ($value === false) {
+                        return redirect()->to('report-card/class/' . $classId . '/bulk-edit')
+                            ->with('error', 'Tanggal tidak dikenali. Gunakan YYYY-MM-DD, DD/MM/YYYY, format tanggal Excel, atau nama bulan.')
+                            ->with('bulk_input', $payload);
+                    }
+                } elseif (in_array($field, $numericFields, true)) {
+                    if ($value === '') {
+                        $value = null;
+                    } else {
+                        $numericValue = str_replace(',', '.', $value);
+                        $isIntegerField = in_array($field, ['student_code', 'child_order'], true);
+                        $isValidNumber = $isIntegerField
+                            ? preg_match('/^\d+$/', $numericValue) === 1
+                            : is_numeric($numericValue);
+                        if (!$isValidNumber) {
+                            return redirect()->to('report-card/class/' . $classId . '/bulk-edit')
+                                ->with('error', 'Kolom angka berisi nilai yang bukan angka.')
+                                ->with('bulk_input', $payload);
+                        }
+                        $value = $numericValue;
+                    }
+                } elseif ($value === '') {
+                    $value = null;
+                }
+                $update[$field] = $value;
+            }
+
+            if ($update && trim((string) ($update['name'] ?? '')) === '') {
+                return redirect()->to('report-card/class/' . $classId . '/bulk-edit')
+                    ->with('error', 'Nama siswa tidak boleh kosong.')
+                    ->with('bulk_input', $payload);
+            }
+            if ($update) {
+                $updates[(int) $studentId] = $update;
+            }
+        }
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+        foreach ($updates as $studentId => $update) {
+            $this->studentModel
+                ->where('class_id', $classId)
+                ->where('deleted_at', null)
+                ->update($studentId, $update);
+        }
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            return redirect()->to('report-card/class/' . $classId . '/bulk-edit')
+                ->with('error', 'Data gagal disimpan. Periksa kembali format sel.')
+                ->with('bulk_input', $payload);
+        }
+
+        return redirect()->to('report-card/class/' . $classId . '/bulk-edit')
+            ->with('success', count($updates) . ' data siswa berhasil disimpan.');
+    }
+
+    private function normalizeBulkDate(string $value): string|false|null
+    {
+        $value = trim($value);
+        if ($value === '' || preg_match('/^0{4}[-\/.]0{1,2}[-\/.]0{1,2}(?:\s+00:00:00)?$/', $value)) {
+            return null;
+        }
+
+        if (preg_match('/^(\d{4})(\d{2})(\d{2})$/', $value, $matches)) {
+            return $this->formatBulkDateParts((int) $matches[1], (int) $matches[2], (int) $matches[3]);
+        }
+
+        if (preg_match('/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})(?:[T\s].*)?$/', $value, $matches)) {
+            return $this->formatBulkDateParts((int) $matches[1], (int) $matches[2], (int) $matches[3]);
+        }
+
+        if (preg_match('/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?:[T\s].*)?$/', $value, $matches)) {
+            $first = (int) $matches[1];
+            $second = (int) $matches[2];
+            $year = (int) $matches[3];
+
+            // Prefer the unambiguous component; ambiguous dates use day/month order.
+            if ($first > 12 && $second <= 12) {
+                return $this->formatBulkDateParts($year, $second, $first);
+            }
+            if ($second > 12 && $first <= 12) {
+                return $this->formatBulkDateParts($year, $first, $second);
+            }
+            return $this->formatBulkDateParts($year, $second, $first);
+        }
+
+        // Excel stores dates as day counts since 1899-12-30.
+        if (preg_match('/^\d{5,6}$/', $value) && (int) $value <= 2958465) {
+            $excelDate = (new \DateTimeImmutable('1899-12-30', new \DateTimeZone('UTC')))
+                ->modify('+' . (int) $value . ' days');
+            return $excelDate ? $excelDate->format('Y-m-d') : false;
+        }
+
+        $monthNames = [
+            'januari' => 'January', 'februari' => 'February', 'maret' => 'March',
+            'mei' => 'May', 'juni' => 'June', 'juli' => 'July', 'agustus' => 'August',
+            'oktober' => 'October', 'ocotber' => 'October', 'desember' => 'December',
+        ];
+        $dateText = str_ireplace(array_keys($monthNames), array_values($monthNames), $value);
+        $timestamp = strtotime($dateText);
+        return $timestamp === false ? false : date('Y-m-d', $timestamp);
+    }
+
+    private function formatBulkDateParts(int $year, int $month, int $day): string|false
+    {
+        return checkdate($month, $day, $year)
+            ? sprintf('%04d-%02d-%02d', $year, $month, $day)
+            : false;
     }
 
 

@@ -242,9 +242,14 @@
                 </div>
             </div>
 
-            <a href="<?= base_url() ?>" class="btn btn-sm btn-outline-light rounded-pill px-3">
-                <i class="bi bi-arrow-left me-1"></i> Back
-            </a>
+            <div class="d-flex gap-2 flex-wrap justify-content-end">
+                <a href="<?= esc(base_url('report-card/class/' . (int) ($class['id'] ?? 0) . '/bulk-edit'), 'attr') ?>" class="btn btn-sm btn-outline-info rounded-pill px-3">
+                    <i class="bi bi-table me-1"></i> Bulk Edit Student Data
+                </a>
+                <a href="<?= base_url() ?>" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Back
+                </a>
+            </div>
         </div>
 
         <!-- CLASS INFO -->

@@ -68,6 +68,10 @@ $selectClass = "form-select form-select-sm bg-white text-dark border-secondary";
                         <label class="form-label small text-white-50 mb-1">Student Code (Nomor Induk)</label>
                         <input type="text" name="student_code" value="<?= old('student_code', $student['student_code'] ?? '') ?>" class="<?= $inputClass ?>" placeholder="Contoh: 2026001">
                     </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-white-50 mb-1">NISN</label>
+                        <input type="text" name="nisn" value="<?= old('nisn', $student['nisn'] ?? '') ?>" class="<?= $inputClass ?>" placeholder="Nomor Induk Siswa Nasional">
+                    </div>
                     <div class="col-md-8">
                         <label class="form-label small text-white-50 mb-1">Full Name <span class="text-danger">*</span></label>
                         <input type="text" name="name" value="<?= old('name', $student['name'] ?? '') ?>" class="<?= $inputClass ?>" required placeholder="Nama Lengkap Siswa">
@@ -260,6 +264,10 @@ $selectClass = "form-select form-select-sm bg-white text-dark border-secondary";
                             <?php endforeach ?>
                         </select>
                         <div class="invalid-feedback text-danger small mt-1">Kelas wajib dipilih.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-white-50 mb-1">Previous Education Level</label>
+                        <input type="text" name="previous_education_level" value="<?= old('previous_education_level', $student['previous_education_level'] ?? '') ?>" class="<?= $inputClass ?>" placeholder="Contoh: Level 4">
                     </div>
                     <div class="col-md-6" style="display: none;">
                         <label class="form-label small text-white-50 mb-1">Group (Rombel)</label>

@@ -185,6 +185,8 @@ class StudentController extends BaseController
 
             'name'                  => trim((string) $this->request->getPost('name')),
             'student_code'          => trim((string) $this->request->getPost('student_code')),
+            'nisn'                  => trim((string) $this->request->getPost('nisn')),
+            'previous_education_level' => trim((string) $this->request->getPost('previous_education_level')),
             'gender'               => $this->request->getPost('gender'),
             'birthdate'            => $this->request->getPost('birthdate'),
             'address'              => $this->request->getPost('address'),
