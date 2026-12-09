@@ -533,6 +533,7 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
                         <div style="text-align:center;">Malang, <?= esc($fulldate) ?></div>
                         <div style="text-align:center; margin-top:4px; font-weight:bold;">Class Teacher</div>
                         <div style="height:56px;"></div>
+                        <br>
                         <div style="text-align:center;"><?= esc($teacherName) ?></div>
                     </td>
                     <!-- CENTER: Principal -->
