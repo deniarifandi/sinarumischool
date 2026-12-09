@@ -172,7 +172,7 @@ $selectClass = "form-select form-select-sm bg-white text-dark border-secondary";
                     </div>
                     <div class="col-12">
                         <label class="form-label small text-white-50 mb-1">Address</label>
-                        <textarea name="address" rows="2" class="<?= $inputClass ?>" placeholder="Alamat Lengkap Tinggal Siswa"></textarea>
+                        <textarea name="address" rows="2" class="<?= $inputClass ?>" placeholder="Alamat Lengkap Tinggal Siswa"><?= esc(old('address', $student['address'] ?? '')) ?></textarea>
                     </div>
                     <div class="col-12">
                         <label class="form-label small text-white-50 mb-1">Photo Link / Path</label>

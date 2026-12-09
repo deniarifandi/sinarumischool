@@ -107,6 +107,59 @@ class ReportCardController extends BaseController
     ]);
 }
 
+    public function cover($studentId)
+    {
+        $classId = (int) $this->request->getGet('class_id');
+        $termId  = (int) $this->request->getGet('term_id');
+
+        if (!$studentId || !$classId) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException(
+                'Student dan class_id wajib diisi.'
+            );
+        }
+
+        $student = $this->studentModel
+            ->where('id', $studentId)
+            ->where('deleted_at', null)
+            ->first();
+
+        if (!$student || (int) $student['class_id'] !== $classId) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Student tidak ditemukan di kelas ini.');
+        }
+
+        $class = $this->classModel
+            ->select('classes.*, grades.grade_name, grades.division_id')
+            ->join('grades', 'grades.id = classes.grade')
+            ->where('classes.id', $classId)
+            ->first();
+
+        $term = null;
+        if ($termId) {
+            $term = $this->termModel
+                ->select('terms.*, semesters.name AS semester_name, semesters.number AS semester_number, academic_years.name AS academic_year_name')
+                ->join('semesters', 'semesters.id = terms.semester_id')
+                ->join('academic_years', 'academic_years.id = semesters.academic_year_id')
+                ->where('terms.id', $termId)
+                ->first();
+        }
+
+        if (!$class || ($termId && !$term)) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Kelas atau term tidak ditemukan.');
+        }
+
+        $reportDate = !empty($term['report_date'])
+            ? date('j F Y', strtotime($term['report_date']))
+            : date('j F Y');
+
+        return view('report_card/cover', [
+            'student' => $student,
+            'class'   => $class,
+            'term'    => $term,
+            'reportDate' => $reportDate,
+            'principal'  => (new \App\Models\UserModel())->find(47),
+        ]);
+    }
+
 
 
     public function student($studentId)

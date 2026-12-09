@@ -95,18 +95,18 @@
     }
 
     .student-list-table {
-        min-width: 700px;
+        min-width: 870px;
     }
 
     .student-list-table th:last-child,
     .student-list-table td:last-child {
-        width: 330px;
-        min-width: 330px;
+        width: 500px;
+        min-width: 500px;
     }
 
     .student-actions {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: 1.1fr 1.6fr 1fr 1fr;
         gap: 6px;
         align-items: center;
     }
@@ -156,6 +156,22 @@
         color: #f3e8ff;
     }
 
+    .btn-cover {
+        background: rgba(20, 184, 166, 0.14);
+        border: 1px solid rgba(20, 184, 166, 0.35);
+        color: #99f6e4;
+        font-weight: 600;
+        font-size: .75rem;
+        padding: 4px 8px;
+        white-space: nowrap;
+    }
+
+    .btn-cover:hover {
+        background: rgba(20, 184, 166, 0.24);
+        border-color: rgba(20, 184, 166, 0.55);
+        color: #ccfbf1;
+    }
+
     .btn-print-one {
         background: rgba(59, 130, 246, 0.14);
         border: 1px solid rgba(59, 130, 246, 0.35);
@@ -202,7 +218,7 @@
     @media (max-width: 576px) {
         .report-header { padding: 14px; }
         .report-toolbar { grid-template-columns: 1fr; }
-        .student-list-table { min-width: 660px; }
+        .student-list-table { min-width: 900px; }
         .student-list-table thead th,
         .student-list-table tbody td {
             padding: 9px 10px;
@@ -356,6 +372,12 @@
                                             <i class="bi bi-card-checklist me-1"></i>Summary
                                         </a>
                                         <button type="button"
+                                                class="btn btn-sm rounded-pill btn-cover js-cover-one"
+                                                data-student-id="<?= $sid ?>"
+                                                title="Buka Report Cover">
+                                            <i class="bi bi-journal-bookmark me-1"></i>Report Cover
+                                        </button>
+                                        <button type="button"
                                                 class="btn btn-sm rounded-pill btn-print-one js-print-one"
                                                 data-student-id="<?= $sid ?>"
                                                 data-student-name="<?= esc($student['name'], 'attr') ?>"
@@ -416,6 +438,12 @@ $(document).ready(function () {
         return '<?= rtrim(base_url('report-card/student'), '/') ?>/' + studentId + '?class_id=' + encodeURIComponent(classId) + '&term_id=' + encodeURIComponent(getTermId());
     }
 
+    function coverUrl(studentId) {
+        var url = '<?= rtrim(base_url('report-card/cover'), '/') ?>/' + studentId + '?class_id=' + encodeURIComponent(classId);
+        var termId = getTermId();
+        return termId ? url + '&term_id=' + encodeURIComponent(termId) : url;
+    }
+
     function refreshBulkState() {
         var termId = getTermId();
         var hasTerm = !!termId;
@@ -451,6 +479,10 @@ $(document).ready(function () {
         var studentId = $(this).data('student-id');
         var type = $(this).data('type') || 'nilai';
         window.open(reportUrl(studentId) + '&part=' + encodeURIComponent(type), '_blank');
+    });
+
+    $(document).on('click', '.js-cover-one', function () {
+        window.open(coverUrl($(this).data('student-id')), '_blank');
     });
 
     $(document).on('click', '.js-bulk-print', function () {
