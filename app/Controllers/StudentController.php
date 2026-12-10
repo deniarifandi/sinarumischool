@@ -202,10 +202,12 @@ class StudentController extends BaseController
             'father_name'          => $this->request->getPost('father_name'),
             'father_education'     => $this->request->getPost('father_education'),
             'father_occupation'    => $this->request->getPost('father_occupation'),
+            'father_occupation_id' => $this->request->getPost('father_occupation_id'),
 
             'mother_name'          => $this->request->getPost('mother_name'),
             'mother_education'     => $this->request->getPost('mother_education'),
             'mother_occupation'    => $this->request->getPost('mother_occupation'),
+            'mother_occupation_id' => $this->request->getPost('mother_occupation_id'),
 
             'guardian_name'        => $this->request->getPost('guardian_name'),
             'guardian_relationship'=> $this->request->getPost('guardian_relationship'),

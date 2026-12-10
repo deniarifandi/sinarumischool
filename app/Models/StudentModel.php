@@ -31,10 +31,12 @@ class StudentModel extends Model
     'father_name',
     'father_education',
     'father_occupation',
+    'father_occupation_id',
 
     'mother_name',
     'mother_education',
     'mother_occupation',
+    'mother_occupation_id',
 
     'guardian_name',
     'guardian_relationship',

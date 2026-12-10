@@ -209,8 +209,12 @@ $selectClass = "form-select form-select-sm bg-white text-dark border-secondary";
                         <input type="text" name="father_education" value="<?= old('father_education', $student['father_education'] ?? '') ?>" class="<?= $inputClass ?>" placeholder="Pendidikan Terakhir">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label small text-white-50 mb-1">Father's Occupation</label>
+                        <label class="form-label small text-white-50 mb-1">Father's Occupation (English)</label>
                         <input type="text" name="father_occupation" value="<?= old('father_occupation', $student['father_occupation'] ?? '') ?>" class="<?= $inputClass ?>" placeholder="Pekerjaan Ayah">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-white-50 mb-1">Father's Occupation (Indonesian)</label>
+                        <input type="text" name="father_occupation_id" value="<?= old('father_occupation_id', $student['father_occupation_id'] ?? '') ?>" class="<?= $inputClass ?>" placeholder="Pekerjaan Ayah dalam Bahasa Indonesia">
                     </div>
 
                     <div class="col-md-4 border-start border-danger border-2 ps-3">
@@ -222,8 +226,12 @@ $selectClass = "form-select form-select-sm bg-white text-dark border-secondary";
                         <input type="text" name="mother_education" value="<?= old('mother_education', $student['mother_education'] ?? '') ?>" class="<?= $inputClass ?>" placeholder="Pendidikan Terakhir">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label small text-white-50 mb-1">Mother's Occupation</label>
+                        <label class="form-label small text-white-50 mb-1">Mother's Occupation (English)</label>
                         <input type="text" name="mother_occupation" value="<?= old('mother_occupation', $student['mother_occupation'] ?? '') ?>" class="<?= $inputClass ?>" placeholder="Pekerjaan Ibu">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-white-50 mb-1">Mother's Occupation (Indonesian)</label>
+                        <input type="text" name="mother_occupation_id" value="<?= old('mother_occupation_id', $student['mother_occupation_id'] ?? '') ?>" class="<?= $inputClass ?>" placeholder="Pekerjaan Ibu dalam Bahasa Indonesia">
                     </div>
 
                     <div class="col-md-6 border-start border-warning border-2 ps-3">

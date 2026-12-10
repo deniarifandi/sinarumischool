@@ -44,8 +44,8 @@ $identityRows = [
     ['a. Father', 'Ayah', $student['father_name'] ?? '-', ''],
     ['b. Mother', 'Ibu', $student['mother_name'] ?? '-', ''],
     ["Parents' Occupation", 'Pekerjaan Orang Tua', '', ''],
-    ['a. Father', 'Ayah', $student['father_occupation'] ?? '-', ''],
-    ['b. Mother', 'Ibu', $student['mother_occupation'] ?? '-', ''],
+    ['a. Father', 'Ayah', $student['father_occupation'] ?? '-', $student['father_occupation_id'] ?? '-'],
+    ['b. Mother', 'Ibu', $student['mother_occupation'] ?? '-', $student['mother_occupation_id'] ?? '-'],
     ['Address', 'Alamat Instansi', '-', ''],
 ];
 ?>
