@@ -48,6 +48,13 @@
 <div class="">
     <div class="glass-card mx-auto">
 
+        <?php if (session('success')): ?>
+            <div class="alert alert-success py-2 small"><?= esc(session('success')) ?></div>
+        <?php endif; ?>
+        <?php if (session('error')): ?>
+            <div class="alert alert-danger py-2 small"><?= esc(session('error')) ?></div>
+        <?php endif; ?>
+
         <!-- Header -->
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center pb-3 mb-4 border-bottom border-secondary-subtle gap-3">
             <div>
@@ -110,7 +117,7 @@
                                     </span>
                                 </td>
                                 <td class="text-end">
-                                    <div class="d-inline-flex gap-1">
+                                    <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
                                         <a href="<?= base_url('student/attendance/detail/'.$class_id.'/'.$d['tanggal']) ?>"
                                            class="btn btn-xs btn-outline-primary px-2 py-1 small" style="font-size: 0.8rem;">
                                             View
@@ -119,6 +126,16 @@
                                            class="btn btn-xs btn-outline-secondary text-dark px-2 py-1 small" style="font-size: 0.8rem; background-color: #f1f3f5;">
                                             Edit
                                         </a>
+                                        <form action="<?= esc(base_url('student/attendance/delete/' . (int) $class_id), 'attr') ?>" method="post" class="d-inline">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="tanggal" value="<?= esc($d['tanggal'], 'attr') ?>">
+                                            <button type="submit"
+                                                    class="btn btn-xs btn-outline-danger px-2 py-1 small"
+                                                    style="font-size:0.8rem;"
+                                                    onclick="return confirm('Hapus semua catatan presensi kelas ini pada tanggal <?= esc(date('d M Y', strtotime($d['tanggal'])), 'js') ?>?')">
+                                                Delete
+                                            </button>
+                                        </form>
                                     </div>
                                 </td>
                             </tr>

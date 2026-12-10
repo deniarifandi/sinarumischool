@@ -447,6 +447,12 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
         $authorized   = (int) ($attendance['authorized'] ?? 0);
         $unauthorized = (int) ($attendance['unauthorized'] ?? 0);
         $totalAbsence = $sickness + $authorized + $unauthorized;
+        $formatAbsenceDays = static function (int $days): string {
+            if ($days === 0) {
+                return '-';
+            }
+            return $days . ' day' . ($days === 1 ? '' : 's');
+        };
         ?>
 
         <table class="main-table" style="width:100%;">
@@ -456,28 +462,28 @@ $semesterLabel    = ($semesterNumber == 1) ? 'Semester 1'
                         <span style="font-weight:bold;">Sickness absence</span>
                         <br><span style="font-size:10px; font-style:italic; font-weight:normal;">Sakit</span>
                     </td>
-                    <td style="width:20%;"><?= $sickness ?> days</td>
+                    <td style="width:20%;"><?= esc($formatAbsenceDays($sickness)) ?></td>
                 </tr>
                 <tr>
                     <td style="text-align:left;">
                         <span style="font-weight:bold;">Authorized absence</span>
                         <br><span style="font-size:10px; font-style:italic; font-weight:normal;">Izin</span>
                     </td>
-                    <td><?= $authorized ?> day<?= $authorized === 1 ? '' : 's' ?></td>
+                    <td><?= esc($formatAbsenceDays($authorized)) ?></td>
                 </tr>
                 <tr>
                     <td style="text-align:left;">
                         <span style="font-weight:bold;">Unauthorized absence</span>
                         <br><span style="font-size:10px; font-style:italic; font-weight:normal;">Tanpa Keterangan</span>
                     </td>
-                    <td><?= $unauthorized > 0 ? $unauthorized . ' days' : '-' ?></td>
+                    <td><?= esc($formatAbsenceDays($unauthorized)) ?></td>
                 </tr>
                 <tr>
                     <td style="text-align:left; font-weight:bold;">
                         Total absence
                         <br><span style="font-size:10px; font-style:italic; font-weight:normal;">Jumlah Ketidakhadiran</span>
                     </td>
-                    <td style="font-weight:bold;"><?= $totalAbsence ?> days</td>
+                    <td style="font-weight:bold;"><?= esc($formatAbsenceDays($totalAbsence)) ?></td>
                 </tr>
             </tbody>
         </table>

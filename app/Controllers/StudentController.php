@@ -393,6 +393,43 @@ class StudentController extends BaseController
         'class_id'      => $class_id,
     ]);
 }
+
+    public function deleteAttendanceDate($classId)
+    {
+        $classId = (int) $classId;
+        $date = trim((string) $this->request->getPost('tanggal'));
+        if (!$classId || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return redirect()->back()->with('error', 'Tanggal atau kelas tidak valid.');
+        }
+
+        [$year, $month, $day] = array_map('intval', explode('-', $date));
+        if (!checkdate($month, $day, $year)) {
+            return redirect()->back()->with('error', 'Tanggal tidak valid.');
+        }
+        if (!$this->classModel->find($classId)) {
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Class not found.');
+        }
+
+        $db = \Config\Database::connect();
+        $studentIds = array_column(
+            $db->table('students')->select('id')->where('class_id', $classId)->get()->getResultArray(),
+            'id'
+        );
+        if (!$studentIds) {
+            return redirect()->to('student/attendance/list/class/' . $classId)
+                ->with('error', 'Tidak ada siswa untuk kelas ini.');
+        }
+
+        $db->table('absensi')
+            ->where('tanggal', $date)
+            ->whereIn('murid_id', $studentIds)
+            ->delete();
+
+        $deletedCount = $db->affectedRows();
+        return redirect()->to('student/attendance/list/class/' . $classId)
+            ->with('success', $deletedCount . ' catatan presensi berhasil dihapus untuk ' . date('d M Y', strtotime($date)) . '.');
+    }
+
      public function simpan()
 {
     $db = \Config\Database::connect();

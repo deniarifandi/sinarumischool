@@ -86,6 +86,7 @@ use CodeIgniter\Router\RouteCollection;
 
         $routes->get('attendance/detail/(:num)/(:segment)','StudentController::attendanceDetail/$1/$2');
         $routes->get('attendance/list/class/(:num)', 'StudentController::attendanceList/$1');
+        $routes->post('attendance/delete/(:num)', 'StudentController::deleteAttendanceDate/$1', ['filter' => 'csrf']);
         $routes->post('attendance/update', 'StudentController::updateAttendance');
 
         $routes->get('attendance/recap/(:num)', 'StudentController::attendanceRecap/$1');
